@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.documentos
 
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -12,12 +13,15 @@ import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.ERRO_FOTO_GRANDE
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class DocumentosUiState(
     val documentos: List<Documento> = emptyList(),
@@ -26,7 +30,8 @@ data class DocumentosUiState(
     val nomeMedico: String = "",        // D-07: "Aguardando revisão do Dr. X"
     val mensagem: String? = null,       // aviso passageiro de sucesso (vira Snackbar)
     val bloqueio: String? = null,       // permanente: sessão, perfil, sem médico, erro de lista
-    val erro: String? = null            // passageiro: falha de uma ação do usuário
+    val erro: String? = null,           // passageiro: falha de uma ação do usuário
+    val erroNaLista: Boolean = false
 )
 
 class DocumentosViewModel(
@@ -39,6 +44,7 @@ class DocumentosViewModel(
 
     private var pacienteId: String = ""
     private var medicoId: String = ""
+    private var jobLista: Job? = null
 
     init {
         val uid = auth.usuarioLogadoUid
@@ -67,7 +73,7 @@ class DocumentosViewModel(
                     .onFailure { e ->
                         Log.e("Goianinho", "buscarUsuario falhou", e)
                         _uiState.update {
-                            it.copy(carregando = false, bloqueio = "Não foi possível carregar seu perfil.")
+                            it.copy(carregando = false, bloqueio = mensagemDeErro(e))
                         }
                     }
             }
@@ -82,11 +88,13 @@ class DocumentosViewModel(
     }
 
     private fun carregar() {
-        viewModelScope.launch {
+        jobLista = viewModelScope.launch {
             repository.ouvirDoPaciente(pacienteId)
                 .catch { e ->
                     Log.e("Goianinho", "ouvirDoPaciente falhou", e)
-                    _uiState.update { it.copy(carregando = false, bloqueio = mensagemDeErro(e)) }
+                    _uiState.update {
+                        it.copy(carregando = false, bloqueio = mensagemDeErro(e), erroNaLista = true)
+                    }
                 }
                 .collect { documentos ->
                     _uiState.update { it.copy(documentos = documentos, carregando = false) }
@@ -94,37 +102,63 @@ class DocumentosViewModel(
         }
     }
 
+    fun tentarDeNovo() {
+        jobLista?.cancel()
+        _uiState.update { it.copy(bloqueio = null, erroNaLista = false, carregando = true) }
+        carregar()
+    }
+
     fun registrarDocumento(nome: String, tipo: String, base64: String = "") {
-        if (_uiState.value.salvando) return               // D-02: ignora o segundo toque
+        if (!podeRegistrar()) return
+        viewModelScope.launch { gravar(nome, tipo, base64) }
+    }
+
+    fun registrarFoto(nome: String, tipo: String, bitmap: Bitmap) {
+        if (!podeRegistrar()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(salvando = true, erro = null) }
+            val base64 = withContext(Dispatchers.Default) { fotoParaBase64(bitmap) }
+            if (base64 == null) {
+                _uiState.update { it.copy(salvando = false, erro = ERRO_FOTO_GRANDE) }
+            } else {
+                gravar(nome, tipo, base64)
+            }
+        }
+    }
+
+    private fun podeRegistrar(): Boolean {
+        if (_uiState.value.salvando) return false         // D-02: ignora o segundo toque
         if (pacienteId.isEmpty()) {
             _uiState.update { it.copy(erro = "Não foi possível identificar seu usuário.") }
-            return
+            return false
         }
         if (medicoId.isEmpty()) {
             _uiState.update {
                 it.copy(erro = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.")
             }
-            return
+            return false
         }
-        viewModelScope.launch {
-            _uiState.update { it.copy(salvando = true, erro = null) }
-            repository.registrar(
-                Documento(
-                    pacienteId = pacienteId,
-                    medicoId = medicoId,
-                    nome = nome,
-                    tipo = tipo,
-                    imagemBase64 = base64
-                )
+        return true
+    }
+
+    private suspend fun gravar(nome: String, tipo: String, base64: String) {
+        _uiState.update { it.copy(salvando = true, erro = null) }
+        repository.registrar(
+            Documento(
+                pacienteId = pacienteId,
+                medicoId = medicoId,
+                nome = nome,
+                tipo = tipo,
+                imagemBase64 = base64
             )
-                .onSuccess {
-                    _uiState.update { it.copy(salvando = false, mensagem = "Documento registrado!") }
-                }
-                .onFailure { e ->
-                    Log.e("Goianinho", "registrar falhou", e)
-                    _uiState.update { it.copy(salvando = false, erro = mensagemDeErro(e)) }
-                }
-        }
+        )
+            .onSuccess {
+                _uiState.update { it.copy(salvando = false, mensagem = "Documento registrado!") }
+            }
+            .onFailure { e ->
+                Log.e("Goianinho", "registrar falhou", e)
+                _uiState.update { it.copy(salvando = false, erro = mensagemDeErro(e)) }
+            }
     }
 
     // A foto passou do limite de tamanho

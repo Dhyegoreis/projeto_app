@@ -11,6 +11,7 @@ import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,8 @@ data class RevisaoUiState(
     val salvando: Boolean = false,                       // D-02: true enquanto grava
     val mensagem: String? = null,                        // aviso de sucesso (vira Snackbar)
     val bloqueio: String? = null,                        // permanente: sessão, perfil, erro de lista
-    val erro: String? = null                             // passageiro: falha ao confirmar/corrigir
+    val erro: String? = null,                            // passageiro: falha ao confirmar/corrigir
+    val erroNaLista: Boolean = false
 )
 
 class RevisaoViewModel(
@@ -43,6 +45,8 @@ class RevisaoViewModel(
 
     // O médico é o próprio usuário logado
     private val medicoId: String? = auth.usuarioLogadoUid
+
+    private var jobLista: Job? = null
 
     init {
         val uid = medicoId
@@ -69,7 +73,7 @@ class RevisaoViewModel(
                     .onFailure { e ->
                         Log.e("Goianinho", "Revisão: buscarUsuario falhou", e)
                         _uiState.update {
-                            it.copy(carregando = false, bloqueio = "Não foi possível carregar seu perfil.")
+                            it.copy(carregando = false, bloqueio = mensagemDeErro(e))
                         }
                     }
             }
@@ -77,17 +81,26 @@ class RevisaoViewModel(
     }
 
     private fun carregar(medicoId: String) {
-        viewModelScope.launch {
+        jobLista = viewModelScope.launch {
             repository.ouvirPendentes(medicoId)
                 .catch { e ->
                     Log.e("Goianinho", "ouvirPendentes falhou", e)
-                    _uiState.update { it.copy(carregando = false, bloqueio = mensagemDeErro(e)) }
+                    _uiState.update {
+                        it.copy(carregando = false, bloqueio = mensagemDeErro(e), erroNaLista = true)
+                    }
                 }
                 .collect { documentos ->
                     _uiState.update { it.copy(documentos = documentos, carregando = false) }
                     documentos.forEach { buscarNomePaciente(it.pacienteId) }
                 }
         }
+    }
+
+    fun tentarDeNovo() {
+        val medico = medicoId ?: return
+        jobLista?.cancel()
+        _uiState.update { it.copy(bloqueio = null, erroNaLista = false, carregando = true) }
+        carregar(medico)
     }
 
     private fun buscarNomePaciente(id: String) {
