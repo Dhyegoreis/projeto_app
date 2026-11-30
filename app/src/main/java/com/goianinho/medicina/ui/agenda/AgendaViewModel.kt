@@ -78,7 +78,9 @@ sealed interface AgendaPacienteUiState {
         val horarioSelecionadoId: String?,
         val reservando: Boolean,
         val aviso: String?,
-        val erroReserva: String?
+        val erroReserva: String?,
+        val proximaCarregando: Boolean,
+        val erroProxima: String?
     ) : AgendaPacienteUiState {
         val horarioSelecionado: HorarioUi?
             get() = horarios.firstOrNull { it.id == horarioSelecionadoId }
@@ -112,6 +114,7 @@ class AgendaViewModel(
     private val estadoReserva = MutableStateFlow(EstadoReserva())
     private val retryHorarios = MutableStateFlow(0)
     private val retryMedico = MutableStateFlow(0)
+    private val retryProxima = MutableStateFlow(0)
 
     private data class EstadoReserva(
         val reservando: Boolean = false,
@@ -148,18 +151,23 @@ class AgendaViewModel(
                     }
             }
 
-    private val proximaConsultaFlow: Flow<ProximaConsultaUi?> =
-        repo.ouvirProximaConsulta(PACIENTE_ID)
-            .map { consulta ->
-                consulta?.dataHora?.toDate()?.let { ProximaConsultaUi(formatarDiaSemanaEData(it), formatarHora(it)) }
-            }
+    // Amarelo 2: a ViewModel decide "qual é a atual" (consultaDoMomento), o repositório só entrega a lista
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val proximaConsultaFlow: Flow<ResultadoProxima> = retryProxima.flatMapLatest {
+        combine(repo.ouvirProximaConsulta(PACIENTE_ID), tickerDeUmMinuto()) { lista, _ ->
+            consultaDoMomento(lista)?.dataHora?.toDate()
+                ?.let { ProximaConsultaUi(formatarDiaSemanaEData(it), formatarHora(it)) }
+        }
+            .map<ProximaConsultaUi?, ResultadoProxima> { ResultadoProxima.Sucesso(it) }
+            .onStart { emit(ResultadoProxima.Carregando) }
             .catch { e ->
                 Log.e("Goianinho", "ouvirProximaConsulta falhou", e)
-                emit(null)
+                emit(ResultadoProxima.Erro(mensagemDeErro(e)))
             }
+    }
 
     private data class EstadoBasePaciente(
-        val proximaConsulta: ProximaConsultaUi?,
+        val proximaResultado: ResultadoProxima,
         val dias: List<DiaAgenda>,
         val diaSelecionado: String,
         val horariosResultado: ResultadoHorarios
@@ -167,8 +175,8 @@ class AgendaViewModel(
 
     private val estadoBasePacienteFlow: Flow<EstadoBasePaciente> = combine(
         proximaConsultaFlow, diasFlow, diaSelecionadoFlow, horariosFlow
-    ) { proxima, dias, diaSel, horariosResultado ->
-        EstadoBasePaciente(proxima, dias, diaSel, horariosResultado)
+    ) { proximaResultado, dias, diaSel, horariosResultado ->
+        EstadoBasePaciente(proximaResultado, dias, diaSel, horariosResultado)
     }
 
     val uiStatePaciente: StateFlow<AgendaPacienteUiState> = combine(
@@ -176,7 +184,7 @@ class AgendaViewModel(
     ) { base, horarioSelId, reserva ->
         AgendaPacienteUiState.Sucesso(
             medicoNome = "[NOME DO MÉDICO]",
-            proximaConsulta = base.proximaConsulta,
+            proximaConsulta = (base.proximaResultado as? ResultadoProxima.Sucesso)?.consulta,
             dias = base.dias,
             diaSelecionado = base.diaSelecionado,
             horariosCarregando = base.horariosResultado is ResultadoHorarios.Carregando,
@@ -185,7 +193,9 @@ class AgendaViewModel(
             horarioSelecionadoId = horarioSelId,
             reservando = reserva.reservando,
             aviso = reserva.aviso,
-            erroReserva = reserva.erro
+            erroReserva = reserva.erro,
+            proximaCarregando = base.proximaResultado is ResultadoProxima.Carregando,
+            erroProxima = (base.proximaResultado as? ResultadoProxima.Erro)?.mensagem
         ) as AgendaPacienteUiState
     }
         .catch { e -> emit(AgendaPacienteUiState.Erro(mensagemDeErro(e))) }
@@ -249,6 +259,8 @@ class AgendaViewModel(
 
     fun tentarDeNovoHorarios() { retryHorarios.update { it + 1 } }
 
+    fun tentarDeNovoProxima() { retryProxima.update { it + 1 } }
+
     fun recarregarMedico() { retryMedico.update { it + 1 } }
 
     fun limparAviso() { estadoReserva.update { it.copy(aviso = null) } }
@@ -299,6 +311,13 @@ private sealed interface ResultadoHorarios {
     data object Carregando : ResultadoHorarios
     data class Erro(val mensagem: String) : ResultadoHorarios
     data class Sucesso(val horarios: List<HorarioUi>) : ResultadoHorarios
+}
+
+// Amarelo 1: erro da próxima consulta vira mensagem visível, não some em silêncio
+private sealed interface ResultadoProxima {
+    data object Carregando : ResultadoProxima
+    data class Erro(val mensagem: String) : ResultadoProxima
+    data class Sucesso(val consulta: ProximaConsultaUi?) : ResultadoProxima
 }
 
 private val NOMES_DIA_SEMANA = mapOf(
