@@ -22,13 +22,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
@@ -49,7 +49,7 @@ fun AgendaMedicoScreen(
     onIniciarChamada: () -> Unit,
     viewModel: AgendaViewModel = viewModel(factory = AgendaViewModel.Factory)
 ) {
-    val uiState by viewModel.uiStateMedico.collectAsState()
+    val uiState by viewModel.uiStateMedico.collectAsStateWithLifecycle()
 
     when (val estado = uiState) {
         AgendaMedicoUiState.Carregando -> TelaCarregando()
@@ -91,14 +91,22 @@ private fun AgendaMedicoConteudo(
                 )
             }
 
-            CardPacienteAtual(
-                horaAtual = estado.consultaAtual?.hora ?: "09:30",
-                pacienteNome = estado.consultaAtual?.pacienteNome ?: "[PACIENTE A]",
-                briefing = estado.consultaAtual?.briefing
-                    ?: "Motivo relatado: [MOTIVO DA CONSULTA]. Aguardando confirmação do resumo.",
-                onVerResumo = onVerResumo,
-                onIniciarChamada = onIniciarChamada
-            )
+            // Vermelho 4: nunca mostra consulta de mentira — só o card quando existe uma de verdade
+            if (estado.consultaAtual != null) {
+                CardPacienteAtual(
+                    horaAtual = estado.consultaAtual.hora,
+                    pacienteNome = estado.consultaAtual.pacienteNome,
+                    briefing = estado.consultaAtual.briefing,
+                    onVerResumo = onVerResumo,
+                    onIniciarChamada = onIniciarChamada
+                )
+            } else {
+                Text(
+                    "Nenhuma consulta hoje.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CinzaTexto
+                )
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(

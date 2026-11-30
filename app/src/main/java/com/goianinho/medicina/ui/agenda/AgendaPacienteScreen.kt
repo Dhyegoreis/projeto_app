@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,15 +25,20 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
@@ -49,32 +56,53 @@ fun AgendaPacienteScreen(
     onEntrarNaChamada: () -> Unit,
     viewModel: AgendaViewModel = viewModel(factory = AgendaViewModel.Factory)
 ) {
-    val uiState by viewModel.uiStatePaciente.collectAsState()
+    val uiState by viewModel.uiStatePaciente.collectAsStateWithLifecycle()
 
     when (val estado = uiState) {
         AgendaPacienteUiState.Carregando -> TelaCarregando()
         is AgendaPacienteUiState.Erro -> TelaErro(estado.mensagem, onTentarDeNovo = viewModel::tentarDeNovoHorarios)
-        is AgendaPacienteUiState.Sucesso -> AgendaPacienteConteudo(
-            estado = estado,
-            onEntrarNaChamada = onEntrarNaChamada,
-            onDiaClick = viewModel::selecionarDia,
-            onHorarioClick = viewModel::selecionarHorario,
-            onConfirmar = viewModel::confirmarReserva,
-            onTentarDeNovoHorarios = viewModel::tentarDeNovoHorarios
-        )
+        is AgendaPacienteUiState.Sucesso -> {
+            val snackbarHostState = remember { SnackbarHostState() }
+            LaunchedEffect(estado.aviso) {
+                estado.aviso?.let {
+                    snackbarHostState.showSnackbar(it)
+                    viewModel.limparAviso()
+                }
+            }
+            LaunchedEffect(estado.erroReserva) {
+                estado.erroReserva?.let {
+                    snackbarHostState.showSnackbar(it)
+                    viewModel.limparErroReserva()
+                }
+            }
+            Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+                AgendaPacienteConteudo(
+                    estado = estado,
+                    modifier = Modifier.padding(padding),
+                    onEntrarNaChamada = onEntrarNaChamada,
+                    onDiaClick = viewModel::selecionarDia,
+                    onHorarioClick = viewModel::selecionarHorario,
+                    onConfirmar = viewModel::confirmarReserva,
+                    onTentarDeNovoHorarios = viewModel::tentarDeNovoHorarios,
+                    onTentarDeNovoProxima = viewModel::tentarDeNovoProxima
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun AgendaPacienteConteudo(
     estado: AgendaPacienteUiState.Sucesso,
+    modifier: Modifier = Modifier,
     onEntrarNaChamada: () -> Unit,
     onDiaClick: (String) -> Unit,
     onHorarioClick: (HorarioUi) -> Unit,
     onConfirmar: () -> Unit,
-    onTentarDeNovoHorarios: () -> Unit
+    onTentarDeNovoHorarios: () -> Unit,
+    onTentarDeNovoProxima: () -> Unit
 ) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
@@ -90,11 +118,24 @@ private fun AgendaPacienteConteudo(
                 color = AzulNoite
             )
 
-            CardProximaConsulta(
-                medicoNome = estado.medicoNome,
-                tipoEData = "Teleconsulta · ${estado.proximaConsulta?.data ?: "Qui, 24/09"} · ${estado.proximaConsulta?.hora ?: "09:30"}",
-                onEntrarNaChamada = onEntrarNaChamada
-            )
+            // Vermelho 4: nunca mostra consulta de mentira — só o card quando existe uma de verdade
+            when {
+                estado.proximaCarregando -> CircularProgressIndicator(modifier = Modifier.padding(8.dp))
+                estado.erroProxima != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(estado.erroProxima, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = onTentarDeNovoProxima) { Text("Tentar de novo") }
+                }
+                estado.proximaConsulta != null -> CardProximaConsulta(
+                    medicoNome = estado.medicoNome,
+                    tipoEData = "Teleconsulta · ${estado.proximaConsulta.data} · ${estado.proximaConsulta.hora}",
+                    onEntrarNaChamada = onEntrarNaChamada
+                )
+                else -> Text(
+                    "Você não tem consultas marcadas.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CinzaTexto
+                )
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -155,11 +196,8 @@ private fun AgendaPacienteConteudo(
                 )
             }
 
-            estado.aviso?.let { Text(it, color = VerdePrincipal, style = MaterialTheme.typography.bodySmall) }
-            estado.erroReserva?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-
             Text(
-                "Prefere falar? Diga ao Goianinho \u201cmarca pra mim na sexta à tarde\u201d na aba Assistente.",
+                "Prefere falar? Diga ao Goianinho “marca pra mim na sexta à tarde” na aba Assistente.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = CinzaTexto
             )
@@ -200,7 +238,7 @@ private fun CardProximaConsulta(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Branco, contentColor = VerdePrincipal)
             ) {
-                Text("\uD83C\uDFA5  Entrar na chamada", fontWeight = FontWeight.Bold)
+                Text("🎥  Entrar na chamada", fontWeight = FontWeight.Bold)
             }
 
             Text(
@@ -212,18 +250,19 @@ private fun CardProximaConsulta(
     }
 }
 
+// Laranja 2: lista rolável com todos os dias (antes só mostrava os 4 primeiros)
 @Composable
 private fun SeletorDeDias(
     dias: List<DiaAgenda>,
     diaSelecionado: String,
     onDiaClick: (String) -> Unit
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        dias.take(4).forEach { dia ->
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(dias, key = { it.data }) { dia ->
             val selecionado = dia.data == diaSelecionado
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .width(64.dp)
                     .heightIn(min = 64.dp)
                     .background(
                         color = if (selecionado) VerdePrincipal else Branco,
