@@ -81,26 +81,25 @@ class AgendaRepository(private val db: FirebaseFirestore = FirebaseFirestore.get
             awaitClose { registro.remove() }
         }
 
-    // RF-26: próxima consulta do paciente — também usada pelo Início (Módulo 1).
-    // Usa a mesma regra de "consulta do momento" do Início e do Chat (ui/comum),
-    // recalculada a cada minuto — não trava no "agora" de quando o listener nasceu.
-    fun ouvirProximaConsulta(pacienteId: String): Flow<Consulta?> {
-        val consultas = callbackFlow {
-            val registro = db.collection(COL_CONSULTAS)
-                .whereEqualTo("pacienteId", pacienteId)
-                .orderBy("dataHora")
-                .addSnapshotListener { snap, erro ->
-                    if (erro != null) { close(erro); return@addSnapshotListener }
-                    trySend(snap?.toObjects(Consulta::class.java).orEmpty())
-                }
-            awaitClose { registro.remove() }
-        }
-        return combine(consultas, tickerDeUmMinuto()) { lista, _ -> consultaDoMomento(lista) }
+    // RF-26: todas as consultas do paciente, em ordem — também usada pelo Início (Módulo 1).
+    // Amarelo 2: devolve a lista crua; quem decide "qual é a atual" é quem consome
+    // (a ViewModel, com consultaDoMomento de ui/comum) — o repositório não conhece essa regra.
+    fun ouvirProximaConsulta(pacienteId: String): Flow<List<Consulta>> = callbackFlow {
+        val registro = db.collection(COL_CONSULTAS)
+            .whereEqualTo("pacienteId", pacienteId)
+            .orderBy("dataHora")
+            .addSnapshotListener { snap, erro ->
+                if (erro != null) { close(erro); return@addSnapshotListener }
+                trySend(snap?.toObjects(Consulta::class.java).orEmpty())
+            }
+        awaitClose { registro.remove() }
     }
 
     // ---------- Compatibilidade (Módulo 1 e Módulo 2 ainda não migraram pra Flow) ----------
     // Não mexa nestas duas: elas existem só pra não quebrar ChatViewModel.kt e
-    // HomeViewModel.kt. Quando esses módulos migrarem, combine com o líder pra remover.
+    // HomeViewModel.kt. É por isso (só por isso) que este arquivo ainda importa
+    // consultaDoMomento e mensagemDeErro — fora daqui, o repositório não usa nenhum dos dois.
+    // Quando Chat e Início migrarem, combine com o líder pra apagar as duas.
 
     fun ouvirConsultasDoDia(
         medicoId: String,
@@ -125,7 +124,7 @@ class AgendaRepository(private val db: FirebaseFirestore = FirebaseFirestore.get
     ): ListenerRegistration {
         val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         escopo.launch {
-            ouvirProximaConsulta(pacienteId)
+            combine(ouvirProximaConsulta(pacienteId), tickerDeUmMinuto()) { lista, _ -> consultaDoMomento(lista) }
                 .catch { e -> onErro(mensagemDeErro(e)) }
                 .collect { consulta -> onMudou(consulta) }
         }
