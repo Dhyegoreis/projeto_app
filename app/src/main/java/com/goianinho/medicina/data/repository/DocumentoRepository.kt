@@ -4,16 +4,26 @@ import com.goianinho.medicina.data.COL_DOCUMENTOS
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.PontoResumo
 import com.goianinho.medicina.data.model.StatusDocumento
+import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
-class DocumentoRepository(private val db: FirebaseFirestore) {
+class DocumentoRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
 
     private val col = db.collection(COL_DOCUMENTOS)
 
@@ -97,5 +107,37 @@ class DocumentoRepository(private val db: FirebaseFirestore) {
             ).await()
         }
         Unit
+    }
+
+    // ---------- PONTE TEMPORÁRIA ----------
+    // Só para Início, Chat e Agenda compilarem até migrarem para Flow.
+    // Quando todos migrarem, apague estas duas funções (combinar com o líder).
+    fun ouvirDoPaciente(
+        pacienteId: String,
+        limite: Long = 20,
+        onErro: (String) -> Unit,
+        onMudou: (List<Documento>) -> Unit
+    ): ListenerRegistration {
+        val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        escopo.launch {
+            ouvirDoPaciente(pacienteId, limite)
+                .catch { e -> onErro(mensagemDeErro(e)) }
+                .collect { onMudou(it) }
+        }
+        return ListenerRegistration { escopo.cancel() }
+    }
+
+    fun ouvirPendentes(
+        medicoId: String,
+        onErro: (String) -> Unit,
+        onMudou: (List<Documento>) -> Unit
+    ): ListenerRegistration {
+        val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        escopo.launch {
+            ouvirPendentes(medicoId)
+                .catch { e -> onErro(mensagemDeErro(e)) }
+                .collect { onMudou(it) }
+        }
+        return ListenerRegistration { escopo.cancel() }
     }
 }
