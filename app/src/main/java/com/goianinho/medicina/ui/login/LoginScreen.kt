@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -54,19 +55,17 @@ fun LoginScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // L-05: aviso de perfil divergente
-    LaunchedEffect(state.avisoPerfil) {
-        state.avisoPerfil?.let {
-            snackbar.showSnackbar(it)
+    // L-10: confere toda vez que a tela de Login aparece
+    LaunchedEffect(Unit) { viewModel.conferirContaCriada() }
+
+    // L-05 + RF-03: primeiro mostra o aviso (se houver), depois troca de tela
+    LaunchedEffect(state.perfilLogado) {
+        val perfil = state.perfilLogado ?: return@LaunchedEffect
+        state.avisoPerfil?.let { aviso ->
+            snackbar.showSnackbar(aviso, duration = SnackbarDuration.Short)
             viewModel.avisoMostrado()
         }
-    }
-    // RF-03: navega pelo perfil salvo
-    LaunchedEffect(state.perfilLogado) {
-        when (state.perfilLogado) {
-            "medico" -> onEntrouComoMedico()
-            "paciente" -> onEntrouComoPaciente()
-        }
+        if (perfil == "medico") onEntrouComoMedico() else onEntrouComoPaciente()
     }
 
     if (state.verificandoSessao) {
