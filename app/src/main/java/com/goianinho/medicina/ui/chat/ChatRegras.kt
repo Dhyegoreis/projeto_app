@@ -47,8 +47,9 @@ fun juntarTextoDevolvido(atual: String, devolvido: String): String =
 // Trocar por ui/comum/nomeDoMedico quando o Módulo 1 entrar
 fun nomeDoMedicoChat(nome: String): String {
     val limpo = nome.trim()
-    if (limpo.isEmpty()) return "Doutor(a)"
-    val temTitulo = listOf("Dr.", "Dra.", "Dr ", "Dra ").any { limpo.startsWith(it) }
+    // So o titulo, sem nome: tratado como vazio
+    if (limpo.isEmpty() || listOf("dr", "dr.", "dra", "dra.").any { limpo.equals(it, ignoreCase = true) }) return "Doutor(a)"
+    val temTitulo = listOf("Dr.", "Dra.", "Dr ", "Dra ").any { limpo.startsWith(it, ignoreCase = true) }
     return if (temTitulo) limpo else "Dr. $limpo"
 }
 

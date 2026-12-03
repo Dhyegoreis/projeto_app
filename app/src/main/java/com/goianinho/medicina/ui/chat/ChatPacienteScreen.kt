@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -106,7 +107,7 @@ fun ChatPacienteScreen() {
                 mensagens = mensagens,
                 digitando = state.digitando,
                 chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
-                onChip = { viewModel.enviar(it); true },
+                onChip = { viewModel.enviar(it, devolverSeRecusado = false) },
                 onEnviar = { viewModel.enviar(it) },
                 onVoz = viewModel::onVozClick,
                 textoDevolvido = state.textoDevolvido,
@@ -119,7 +120,7 @@ fun ChatPacienteScreen() {
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomCenter).imePadding()
         )
     }
 }

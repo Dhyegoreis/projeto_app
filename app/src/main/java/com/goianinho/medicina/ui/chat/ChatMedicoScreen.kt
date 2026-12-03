@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -125,8 +126,7 @@ fun ChatMedicoScreen(
                         onAbrirRevisao()
                         false
                     } else {
-                        viewModel.enviar(chip)
-                        true
+                        viewModel.enviar(chip, devolverSeRecusado = false)
                     }
                 },
                 onEnviar = { viewModel.enviar(it) },
@@ -141,7 +141,7 @@ fun ChatMedicoScreen(
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomCenter).imePadding()
         )
     }
 }

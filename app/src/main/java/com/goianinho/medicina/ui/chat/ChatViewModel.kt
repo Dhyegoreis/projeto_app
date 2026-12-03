@@ -282,12 +282,16 @@ class ChatViewModel(
         return "$dia, ${SimpleDateFormat("dd/MM", PT_BR).format(data)} às ${SimpleDateFormat("HH:mm", PT_BR).format(data)}"
     }
 
-    fun enviar(texto: String) {
+    // Devolve true se o envio foi aceito. Com devolverSeRecusado (botao Enviar, que ja limpou o campo),
+    // uma recusa devolve o texto ao campo; chips nao mexem no rascunho.
+    fun enviar(texto: String, devolverSeRecusado: Boolean = true): Boolean {
         val estado = _uiState.value
         val limpo = texto.trim()
-        if (limpo.isEmpty()) return
-        // A tela ja limpou o campo: se o envio for recusado aqui, o texto volta para ele
-        val recusar = { _uiState.update { it.copy(textoDevolvido = limpo) } }
+        if (limpo.isEmpty()) return false
+        val recusar = {
+            if (devolverSeRecusado) _uiState.update { it.copy(textoDevolvido = limpo) }
+            false
+        }
         if (!estado.podeEnviar) return recusar()
         val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return recusar()
         val base = contexto.value ?: return recusar()
@@ -317,6 +321,7 @@ class ChatViewModel(
                 _uiState.update { it.copy(enviando = false, digitando = false) }
             }
         }
+        return true
     }
 
     // Falha da resposta do Goianinho aparece para o usuario (C-02); a mensagem dele fica
