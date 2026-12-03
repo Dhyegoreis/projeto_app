@@ -47,7 +47,8 @@ fun ChatConteudo(
     mensagens: List<Mensagem>,
     digitando: Boolean,
     chips: List<String>,
-    onChip: (String) -> Unit,
+    // true quando o chip enviou uma mensagem (o campo e limpo); false se so navegou (o rascunho fica)
+    onChip: (String) -> Boolean,
     onEnviar: (String) -> Unit,
     onVoz: () -> Unit,
     textoDevolvido: String?,
@@ -101,8 +102,7 @@ fun ChatConteudo(
             items(chips) { chip ->
                 SuggestionChip(
                     onClick = {
-                        onChip(chip)
-                        texto = ""
+                        if (onChip(chip)) texto = ""
                     },
                     enabled = enabled,
                     label = { Text(chip, fontWeight = FontWeight.Bold) },

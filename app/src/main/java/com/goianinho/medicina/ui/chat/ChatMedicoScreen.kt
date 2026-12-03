@@ -91,7 +91,13 @@ fun ChatMedicoScreen(
             digitando = state.digitando,
             chips = listOf("Próximo paciente", "Pendências do dia", "Abrir revisões"),
             onChip = { chip ->
-                if (chip == "Abrir revisões") onAbrirRevisao() else viewModel.enviar(chip)
+                if (chip == "Abrir revisões") {
+                    onAbrirRevisao()
+                    false
+                } else {
+                    viewModel.enviar(chip)
+                    true
+                }
             },
             onEnviar = { viewModel.enviar(it) },
             onVoz = { },

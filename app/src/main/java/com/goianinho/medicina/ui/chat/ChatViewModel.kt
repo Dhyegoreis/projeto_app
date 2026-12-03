@@ -283,9 +283,13 @@ class ChatViewModel(
 
     fun enviar(texto: String) {
         val estado = _uiState.value
-        if (!estado.podeEnviar) return
-        val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return
-        val base = contexto.value ?: return
+        val limpo = texto.trim()
+        if (limpo.isEmpty()) return
+        // A tela ja limpou o campo: se o envio for recusado aqui, o texto volta para ele
+        val recusar = { _uiState.update { it.copy(textoDevolvido = limpo) } }
+        if (!estado.podeEnviar) return recusar()
+        val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return recusar()
+        val base = contexto.value ?: return recusar()
         val contexto = montarContexto(estado.perfil, base)
         _uiState.update { it.copy(enviando = true, erro = null) }
         viewModelScope.launch {

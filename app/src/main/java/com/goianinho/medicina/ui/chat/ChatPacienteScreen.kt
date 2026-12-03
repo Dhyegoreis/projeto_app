@@ -90,7 +90,7 @@ fun ChatPacienteScreen() {
             mensagens = mensagens,
             digitando = state.digitando,
             chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
-            onChip = { viewModel.enviar(it) },
+            onChip = { viewModel.enviar(it); true },
             onEnviar = { viewModel.enviar(it) },
             onVoz = { },
             textoDevolvido = state.textoDevolvido,
