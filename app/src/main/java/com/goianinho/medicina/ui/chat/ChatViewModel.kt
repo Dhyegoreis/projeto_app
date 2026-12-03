@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.data.model.Consulta
-import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.Mensagem
 import com.goianinho.medicina.data.model.Usuario
 import com.goianinho.medicina.data.repository.AgendaRepository
@@ -242,7 +241,7 @@ class ChatViewModel(
     private fun contextoFalhou(e: Throwable) {
         Log.e("Goianinho", "carregar contexto falhou", e)
         contexto.value = RespostasSimuladas.Contexto(disponivel = false)
-        _uiState.update { it.copy(avisoContexto = mensagemDeErro(e)) }
+        _uiState.update { it.copy(avisoContexto = mensagemDeErro(e), consultasHoje = null, paraRevisar = null) }
         liberarSePronto()
     }
 
