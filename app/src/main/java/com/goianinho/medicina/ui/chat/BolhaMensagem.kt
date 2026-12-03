@@ -2,7 +2,7 @@ package com.goianinho.medicina.ui.chat
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +33,7 @@ import com.goianinho.medicina.ui.theme.VerdeResumo
 fun BolhaMensagem(msg: Mensagem, onFonteClick: ((String) -> Unit)?) {
     val doUsuario = msg.autor == "usuario"
     val clicavel = onFonteClick != null
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = if (doUsuario) Alignment.CenterEnd else Alignment.CenterStart
     ) {
@@ -42,13 +42,16 @@ fun BolhaMensagem(msg: Mensagem, onFonteClick: ((String) -> Unit)?) {
             contentColor = if (doUsuario) Branco else AzulNoite,
             shape = RoundedCornerShape(18.dp),
             border = if (doUsuario) null else BorderStroke(1.dp, CinzaBorda),
-            modifier = Modifier.widthIn(max = 300.dp)
+            modifier = Modifier.widthIn(max = maxWidth * 0.8f)
         ) {
             Column(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(msg.texto, style = MaterialTheme.typography.bodyMedium)
+                if (msg.id != "boas-vindas") {
+                    Text(horaDaBolha(msg.criadaEm), style = MaterialTheme.typography.bodySmall)
+                }
                 if (msg.fonte.isNotEmpty()) {
                     Surface(
                         color = VerdeResumo,

@@ -64,4 +64,5 @@ class ChatRegrasTest {
     @Test fun nome_comDr() = assertEquals("Dr. Fulano", nomeDoMedicoChat(" Dr. Fulano "))
     @Test fun nome_comDra() = assertEquals("Dra. Ana", nomeDoMedicoChat("Dra. Ana"))
     @Test fun nome_vazio() = assertEquals("Doutor(a)", nomeDoMedicoChat(""))
+    @Test fun hora_nula() = assertEquals("agora", horaDaBolha(null))
 }

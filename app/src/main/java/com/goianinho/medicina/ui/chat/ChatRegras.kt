@@ -1,9 +1,12 @@
 package com.goianinho.medicina.ui.chat
 
 import com.goianinho.medicina.data.model.Mensagem
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.TimeoutCancellationException
 import java.util.Calendar
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 // Monta a mensagem do usuario conforme as regras de gravacao (firestore.rules v1.6).
 // Null: perfil invalido, texto em branco ou paciente sem medico vinculado.
@@ -48,3 +51,7 @@ fun nomeDoMedicoChat(nome: String): String {
     val temTitulo = listOf("Dr.", "Dra.", "Dr ", "Dra ").any { limpo.startsWith(it) }
     return if (temTitulo) limpo else "Dr. $limpo"
 }
+
+// Hora da bolha; criadaEm e null enquanto o servidor ainda nao confirmou a gravacao
+fun horaDaBolha(criadaEm: Timestamp?): String =
+    if (criadaEm == null) "agora" else SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(criadaEm.toDate())
