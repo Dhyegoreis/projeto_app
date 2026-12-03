@@ -9,7 +9,7 @@
 | **Pasta** | `ui/chat` |
 | **Telas do protótipo** | 2 · Chat com o Goianinho (paciente) e 2 · Goianinho do médico · [abrir protótipo](https://claude.ai/artifact/4mYTUtWr2hiNwCJp4pTK9Z) |
 | **Documentação completa** | Seção 7 e **Seção 11 (Fase 2 — Backend)** da Documentação v1.6 (`docs/Documentacao-Goianinho-Medicina-v1.6.pdf`) |
-| **Etapa atual** | Etapa 2 — Integração com Firebase (⏳ em andamento) |
+| **Etapa atual** | Etapa 2 — Integração com Firebase (✅ implementada; falta o teste manual no aparelho) |
 
 > **Duas visões, um dono:** você entrega o **chat do paciente** e o **Goianinho do médico**. O módulo só está pronto quando as duas passam nos critérios de aceite.
 
@@ -254,6 +254,7 @@ viewModelScope.launch {
 | Foto grande demais | A foto é grande demais. Tente de novo com menos zoom ou mais longe. |
 | Qualquer outro erro | Algo deu errado. Tente de novo. |
 | Aviso: login com Google | Entrar com Google chega em breve. Use e-mail e senha. |
+| Aviso: mensagem na fila (chat, sem internet) | Sem conexão. Sua mensagem será enviada quando a internet voltar. |
 | Aviso: comando de voz | O comando de voz chega em breve. Por enquanto, digite sua mensagem. |
 | Aviso: videochamada | A videochamada ainda não está disponível nesta versão. |
 
@@ -305,20 +306,33 @@ viewModelScope.launch {
 
 **Na v1.6 o objetivo é: o chat tem que funcionar** — gravar, responder, mostrar "digitando…", sobreviver a falta de internet e nunca perder o que o usuário escreveu.
 
-## 2. Onde estamos (fim da Etapa 1)
+## 2. Onde estamos (estado final da Etapa 2)
 
 | Item | Situação |
 |---|---|
-| `ChatPacienteScreen`, `ChatMedicoScreen`, `ChatConteudo`, `BolhaMensagem`, `ChatViewModel` | ✅ Telas prontas, gravando e lendo no Firestore |
-| `RespostasSimuladas` com `Contexto` (nome do médico, último exame, pendentes, próximo paciente) | ✅ Respostas usam dados reais; RN-03 e RN-05 respeitadas |
-| `MensagemRepository` | ⚠️ Cria `FirebaseFirestore.getInstance()`, usa callbacks; **passa a se chamar `ChatRepository(db)`** |
-| Conversa do médico | ⚠️ Hoje filtra `medicoId` + `pacienteId == ""` (gambiarra). Na v1.6 usa o campo **`donoId`** |
-| Resposta do Goianinho | ⚠️ Se a gravação da resposta falhar, só vai para o Logcat; o usuário não fica sabendo |
-| "Goianinho está digitando…" (RF-38) | ❌ Não existe |
-| Falha ao enviar | ❌ O texto já saiu do campo e se perde |
-| Gatilhos | ⚠️ Faltam "dor" e "oi" (cumprimento) |
-| Botão de voz | ❌ Sem resposta (viola RNF-01) |
-| Responsividade | ❌ Sem `imePadding`; bolha com `widthIn(max = 300.dp)` fixo |
+| `ChatPacienteScreen`, `ChatMedicoScreen`, `ChatConteudo`, `BolhaMensagem`, `ChatViewModel` | ✅ Telas prontas, gravando e lendo no Firestore; `ChatViewModel` com `Factory` |
+| `ChatRepository(db)` | ✅ Recebe o `db` do `AppContainer`, sem `getInstance()`; `ouvirConversa` em `Flow` e `gravar` com `Result` |
+| `RespostasSimuladas` com `Contexto` (nome do médico, último exame, pendentes, próximo paciente) | ✅ Respostas usam dados reais; RN-03 e RN-05 respeitadas; `Contexto.disponivel = false` responde "Não consegui carregar seus dados agora. Tente de novo em instantes." nos gatilhos que dependem de dados |
+| Conversa do médico e do paciente | ✅ `ouvirConversa(donoId)`; toda mensagem grava `donoId` (C-03) |
+| Resposta do Goianinho | ✅ Falha ao gravar a resposta aparece para o usuário (C-02) |
+| "Goianinho está digitando…" (RF-38) | ✅ `digitando` por ~1 s antes da resposta |
+| Falha ao enviar | ✅ Recusa do servidor devolve o texto ao campo (C-01); sem internet a mensagem fica na fila e aparece o `AVISO_NA_FILA` |
+| Gatilhos | ✅ "oi" e "dor" com resposta própria; resposta de exame lembra que o médico confirma |
+| Botão de voz | ✅ Mostra o aviso "em breve" (RNF-01) |
+| Responsividade | ✅ `imePadding`, bolha com largura proporcional, hora "agora" quando `criadaEm` é nulo |
+| Envio liberado | ✅ Só com o contexto carregado (`contextoPronto`, C-05); erro de leitura vira `TelaErro` com "Tentar de novo" (C-10) |
+| Contadores do médico | ✅ Mostram "–" enquanto são `null` (C-06); "hoje" recalculado à meia-noite (C-11) |
+
+**C-01 a C-11: todos resolvidos**, cada um no seu commit `fix(chat): ...`.
+
+**Decisões da implementação**
+- `ChatUiState` tem `contextoPronto`; `podeEnviar = !carregando && erroFatal == null && !enviando && contextoPronto`.
+- `enviar(texto, devolverSeRecusado = true): Boolean`. O botão Enviar usa o padrão (o campo já foi limpo, então uma recusa devolve o texto). Os chips passam `false`, para não mexer no rascunho. O chip que só navega ("Abrir revisões") também mantém o rascunho.
+- `nomeDoMedicoChat` (em `ChatRegras.kt`): título "Dr."/"Dra." sem diferenciar maiúscula de minúscula; nome vazio ou só o título vira "Doutor(a)". Trocar por `ui/comum/nomeDoMedico` quando o Módulo 1 entregar o helper.
+
+**Limites conhecidos**
+- Se uma escrita da fila for recusada pelo servidor depois que a internet voltar (ex.: regra mudou), a bolha some sem aviso. Aceito nesta fase.
+- Há um espaço extra acima do teclado, porque o `NavHost` em `navigation/AppNavigation.kt` não chama `consumeWindowInsets`. Está fora dos arquivos do chat; a decisão é do líder.
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
@@ -397,6 +411,20 @@ data class Mensagem(
 ### 6.1. `ChatRepository` — `Flow` + `Result`
 
 ```kotlin
+// No chat, estourar o tempo significa "mensagem na fila" (offline), não falha definitiva
+internal const val TIMEOUT_GRAVAR_MS = 3_000L
+
+// TimeoutCancellationException é subclasse de CancellationException: tratar antes
+internal suspend fun <T> resultadoComTimeout(ms: Long = TIMEOUT_GRAVAR_MS, bloco: suspend () -> T): Result<T> = try {
+    Result.success(withTimeout(ms) { bloco() })
+} catch (e: TimeoutCancellationException) {
+    Result.failure(e)                       // vira "Sem conexão" / na fila
+} catch (e: CancellationException) {
+    throw e                                 // cancelamento de verdade sobe
+} catch (e: Exception) {
+    Result.failure(e)
+}
+
 class ChatRepository(private val db: FirebaseFirestore) {
     private val col = db.collection(COL_MENSAGENS)
 
@@ -410,52 +438,73 @@ class ChatRepository(private val db: FirebaseFirestore) {
         awaitClose { registro.remove() }
     }
 
-    suspend fun gravar(mensagem: Mensagem): Result<Unit> = runCatching {
-        withTimeout(10_000) { col.add(mensagem.copy(id = "", criadaEm = null)).await() }
-    }
+    suspend fun gravar(mensagem: Mensagem): Result<Unit> =
+        resultadoComTimeout { col.add(mensagem.copy(id = "", criadaEm = null)).await() }.map { }
 }
 ```
+
+**Cancelamento × timeout.** `withTimeout` lança `TimeoutCancellationException`, que é um `CancellationException`. O timeout **tem que** virar `Result.failure` (é o caso "Sem conexão"); só o cancelamento de verdade (a tela fechou) é relançado. Um teste unitário cobre os dois casos.
+
+**Timeout de 3 s (`TIMEOUT_GRAVAR_MS`), e não 10 s.** Sem internet, o `add().await()` não termina, porque a escrita fica na fila local do Firestore. Com 10 s o usuário ficaria esperando com chips e Enviar desabilitados. No chat, estourar o tempo não quer dizer que a gravação falhou: quer dizer que ela está **na fila** e sobe sozinha quando a conexão voltar.
 
 `gerarResposta(...)` continua em `RespostasSimuladas` — **é o único lugar que muda quando a IA for real**.
 
-### 6.2. ViewModel — enviar, "digitando…" e falha sem perder o texto
+### 6.2. ViewModel — enviar, "digitando…" e os três casos de gravação
 
 ```kotlin
 data class ChatUiState(
-    val mensagens: List<Mensagem> = emptyList(),
-    val carregando: Boolean = true,        // primeira leitura do histórico
+    // ... perfil, nomeMedico, mensagens, erroFatal, avisoContexto, contadores do médico (Int?, null = "–")
+    val carregando: Boolean = true,        // perfil + 1ª leitura da conversa + 1ª emissão do contexto
+    val contextoPronto: Boolean = false,   // C-05
     val enviando: Boolean = false,         // RNF-03
     val digitando: Boolean = false,        // RF-38
-    val textoDevolvido: String? = null,    // falha: devolve o texto para o campo
-    val erro: String? = null,
+    val textoDevolvido: String? = null,    // recusa do servidor: devolve o texto para o campo
+    val erro: String? = null,              // Snackbar: falha de envio ou AVISO_NA_FILA
     val aviso: String? = null              // Snackbar (voz)
-)
-
-fun enviar(texto: String) {
-    val limpo = texto.trim()
-    if (limpo.isEmpty() || _uiState.value.enviando) return          // RNF-06 / clique duplo
-    viewModelScope.launch {
-        _uiState.update { it.copy(enviando = true, erro = null) }
-        val minha = Mensagem(donoId = uid, pacienteId = pacienteId, medicoId = medicoId, texto = limpo)
-        repo.gravar(minha)
-            .onFailure { e ->
-                Log.e("Goianinho", "enviar falhou", e)                // sem logar o texto (RNF-08)
-                _uiState.update { it.copy(enviando = false, textoDevolvido = limpo, erro = mensagemDeErro(e)) }
-                return@launch
-            }
-        _uiState.update { it.copy(digitando = true) }
-        delay(1_000)                                                  // RF-38
-        val r = RespostasSimuladas.gerarResposta(limpo, perfil, contextoAtual())
-        repo.gravar(minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte))
-            .onFailure { e -> _uiState.update { it.copy(erro = mensagemDeErro(e)) } }
-        _uiState.update { it.copy(enviando = false, digitando = false) }
-    }
+) {
+    val podeEnviar: Boolean get() = !carregando && contextoPronto && erroFatal == null && !enviando
 }
 
-fun onVozClick() = _uiState.update { it.copy(aviso = AVISO_VOZ) }     // RNF-01
+// true = envio aceito. Botão Enviar usa o padrão; chips passam devolverSeRecusado = false (não mexem no rascunho)
+fun enviar(texto: String, devolverSeRecusado: Boolean = true): Boolean {
+    // texto vazio, !podeEnviar ou mensagem inválida: devolve false (RNF-06 / clique duplo)
+    _uiState.update { it.copy(enviando = true, erro = null) }
+    viewModelScope.launch {
+        try {
+            val falha = chat.gravar(minha).exceptionOrNull()
+            if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
+                // CASO 3 — recusa (ex.: PERMISSION_DENIED): o Firestore desfaz a escrita local
+                Log.e("Goianinho", "enviar mensagem falhou", falha)        // sem logar o texto (RNF-08)
+                _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
+                return@launch
+            }
+            val naFila = falha != null   // CASO 2 — timeout: já está na fila local e aparece com "agora"
+            if (naFila) _uiState.update { it.copy(erro = AVISO_NA_FILA) }     // o texto NÃO volta ao campo
+            _uiState.update { it.copy(digitando = true) }
+            delay(1_000)                                                    // RF-38
+            val r = RespostasSimuladas.gerarResposta(minha.texto, perfil, contexto)
+            val resposta = minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte)
+            if (naFila) viewModelScope.launch { gravarResposta(resposta, ignorarTimeout = true) }  // entra na fila, não espera
+            else gravarResposta(resposta, ignorarTimeout = false)           // CASO 1 — sucesso; falha da resposta vira erro (C-02)
+        } finally {
+            _uiState.update { it.copy(enviando = false, digitando = false) }
+        }
+    }
+    return true
+}
+
+fun onVozClick() = _uiState.update { it.copy(aviso = AVISO_VOZ) }           // RNF-01
 ```
 
-Na tela, quando `textoDevolvido != null`, coloque-o de volta no campo (`texto = it`) e chame `vm.textoDevolvidoUsado()`.
+| Caso | Quando | O que acontece |
+|---|---|---|
+| **Sucesso** | `gravar` devolve sucesso | "digitando…" por 1 s, grava a resposta e espera por ela. Se só a resposta falhar, aparece `mensagemDeErro` e a mensagem do usuário fica. |
+| **Timeout na fila** | `TimeoutCancellationException` após 3 s (sem internet) | A mensagem já aparece na conversa com "agora". O texto **não** volta ao campo. Aparece `AVISO_NA_FILA`, o Goianinho responde e a resposta também entra na fila (um timeout dela é ignorado). Ao voltar a internet, nada duplica. |
+| **Recusa com texto devolvido** | Qualquer outra falha (ex.: `PERMISSION_DENIED`) | `Log.e` sem o texto, `textoDevolvido = texto`, `erro = mensagemDeErro(e)`; não há resposta do Goianinho. |
+
+Na tela, quando `textoDevolvido != null`, o texto volta para a frente do que o usuário já começou a digitar (`juntarTextoDevolvido`) e a tela chama `vm.textoDevolvidoUsado()`.
+
+**Limite conhecido:** se uma escrita da fila for recusada pelo servidor depois que a internet voltar, a bolha some sem aviso (aceito nesta fase).
 
 ### 6.3. `ChatConteudo` — "digitando…", teclado e largura
 
@@ -500,7 +549,7 @@ val hora = msg.criadaEm?.let { formatarHora(it) } ?: "agora"
 - [ ] Card de fonte aparece só nas respostas que citam documento
 - [ ] No médico, tocar na fonte abre a Revisão
 - [ ] Médico **não** vê conversas dos pacientes, e paciente não vê a do médico (`donoId`)
-- [ ] Modo avião: o texto volta para o campo, aparece "Sem conexão…" e o app não fecha
+- [ ] Modo avião: a mensagem fica na conversa com "agora", aparece "Sem conexão. Sua mensagem será enviada quando a internet voltar.", o Goianinho responde, e ao voltar a internet nada duplica. Mensagem recusada pelo servidor volta para o campo.
 - [ ] Clique duplo em Enviar não duplica a mensagem
 - [ ] Botão de voz mostra o aviso "em breve"
 - [ ] Teclado não cobre o campo; funciona deitado e com fonte grande
