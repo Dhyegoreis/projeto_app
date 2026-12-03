@@ -16,6 +16,7 @@ import com.goianinho.medicina.data.repository.ChatRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.AVISO_NA_FILA
+import com.goianinho.medicina.ui.comum.AVISO_VOZ
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
@@ -329,6 +330,14 @@ class ChatViewModel(
 
     fun textoDevolvidoUsado() {
         _uiState.update { it.copy(textoDevolvido = null) }
+    }
+
+    fun onVozClick() {
+        _uiState.update { it.copy(aviso = AVISO_VOZ) }
+    }
+
+    fun limparAviso() {
+        _uiState.update { it.copy(aviso = null) }
     }
 
     fun limparErro() {

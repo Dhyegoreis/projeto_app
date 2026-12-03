@@ -12,6 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -54,51 +60,66 @@ fun ChatPacienteScreen() {
         state.mensagens
     }
 
-    Column(Modifier.fillMaxSize().background(FundoApp)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Branco)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(
-                "Goianinho",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = AzulNoite
-            )
-            Text(
-                if (state.nomeMedico.isNotBlank()) "Assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "Goianinho · seu assistente",
-                style = MaterialTheme.typography.bodyMedium,
-                color = CinzaTexto
-            )
+    val snackbarHostState = remember { SnackbarHostState() }
+    // Aviso de voz (C-09): aparece num Snackbar e e limpo depois
+    LaunchedEffect(state.aviso) {
+        state.aviso?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.limparAviso()
         }
-        state.avisoContexto?.let {
-            AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            TextButton(onClick = viewModel::tentarContextoDeNovo, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Tentar de novo")
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(FundoApp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Branco)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    "Goianinho",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = AzulNoite
+                )
+                Text(
+                    if (state.nomeMedico.isNotBlank()) "Assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "Goianinho · seu assistente",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CinzaTexto
+                )
             }
-        }
-        state.erro?.let {
-            AvisoErro(
-                it,
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                onSumir = { viewModel.limparErro() }
+            state.avisoContexto?.let {
+                AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                TextButton(onClick = viewModel::tentarContextoDeNovo, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text("Tentar de novo")
+                }
+            }
+            state.erro?.let {
+                AvisoErro(
+                    it,
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    onSumir = { viewModel.limparErro() }
+                )
+            }
+            ChatConteudo(
+                mensagens = mensagens,
+                digitando = state.digitando,
+                chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
+                onChip = { viewModel.enviar(it); true },
+                onEnviar = { viewModel.enviar(it) },
+                onVoz = viewModel::onVozClick,
+                textoDevolvido = state.textoDevolvido,
+                onTextoDevolvidoUsado = viewModel::textoDevolvidoUsado,
+                onFonteClick = null,
+                placeholder = "Fale com o Goianinho…",
+                corEnviar = VerdePrincipal,
+                enabled = state.podeEnviar
             )
         }
-        ChatConteudo(
-            mensagens = mensagens,
-            digitando = state.digitando,
-            chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
-            onChip = { viewModel.enviar(it); true },
-            onEnviar = { viewModel.enviar(it) },
-            onVoz = { },
-            textoDevolvido = state.textoDevolvido,
-            onTextoDevolvidoUsado = viewModel::textoDevolvidoUsado,
-            onFonteClick = null,
-            placeholder = "Fale com o Goianinho…",
-            corEnviar = VerdePrincipal,
-            enabled = state.podeEnviar
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }
