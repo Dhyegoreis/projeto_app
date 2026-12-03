@@ -3,6 +3,8 @@ package com.goianinho.medicina.data.repository
 import com.goianinho.medicina.ui.chat.nomeDoMedicoChat
 import com.goianinho.medicina.data.model.StatusDocumento
 
+private typealias Gatilho = Pair<(String) -> Boolean, (RespostasSimuladas.Contexto) -> RespostasSimuladas.Resposta>
+
 // A "IA" simulada do Goianinho (RN-03 e RN-04): lista fixa "gatilho -> resposta".
 // Os textos são fixos; o Contexto só escolhe a variante e preenche nomes e números,
 // para a resposta não contradizer os dados reais do app.
@@ -36,9 +38,28 @@ object RespostasSimuladas {
     const val PACIENTES_SEM_RESPOSTA = 1
 
     // Cada gatilho tem uma lista de variações; vale a primeira lista que combinar.
-    private val gatilhosPaciente: List<Pair<List<String>, (Contexto) -> Resposta>> = listOf(
-        listOf("exame") to { c -> if (!c.disponivel) indisponivel() else respostaExamePaciente(c) },
-        listOf("consulta") to { c ->
+    private fun contem(vararg palavras: String): (String) -> Boolean =
+        { m -> palavras.any { m.contains(it, ignoreCase = true) } }
+
+    // Palavra inteira com lookarounds Unicode; nunca \b (no JDK 21 não casa "Olá!")
+    private fun palavraInteira(vararg palavras: String): (String) -> Boolean {
+        val regex = Regex("(?<![\\p{L}\\d])(${palavras.joinToString("|")})(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+        return { m -> regex.containsMatchIn(m) }
+    }
+
+    private val ehOi = palavraInteira("oi", "olá", "ola")
+    private val ehDor = palavraInteira("dor", "dores")
+
+    private val gatilhosPaciente: List<Gatilho> = listOf(
+        contem("exame") to { c -> if (!c.disponivel) indisponivel() else respostaExamePaciente(c) },
+        ehDor to { _ ->
+            Resposta(
+                "Sinto muito que você esteja com dor. Não consigo avaliar o que é: " +
+                    "fale com o seu médico. Se for forte ou piorar, procure um pronto-atendimento " +
+                    "ou ligue 192 (SAMU) — é urgência."
+            )
+        },
+        contem("consulta") to { c ->
             if (!c.disponivel) {
                 indisponivel()
             } else if (c.proximaConsulta.isNotBlank()) {
@@ -53,8 +74,14 @@ object RespostasSimuladas {
                 )
             }
         },
-        listOf("horário", "horario") to { _ ->
+        contem("horário", "horario") to { _ ->
             Resposta("Os horários livres estão na aba Agenda: escolha o dia e toque no horário.")
+        },
+        ehOi to { c ->
+            Resposta(
+                "Oi! Sou o assistente ${medicoOuGenerico(c.nomeMedico, "do")}. " +
+                    "Posso ajudar com exames, consultas e horários."
+            )
         }
     )
 
@@ -62,14 +89,19 @@ object RespostasSimuladas {
         "Entendi. Vou organizar isso e te aviso. Qualquer decisão clínica fica com o seu médico."
     )
 
-    private val gatilhosMedico: List<Pair<List<String>, (Contexto) -> Resposta>> = listOf(
-        listOf("próximo paciente", "proximo paciente") to { c -> if (!c.disponivel) indisponivel() else respostaProximoPaciente(c) },
-        listOf("pendências", "pendencias") to { c -> if (!c.disponivel) indisponivel() else respostaPendencias(c) }
+    private val gatilhosMedico: List<Gatilho> = listOf(
+        contem("próximo paciente", "proximo paciente") to { c -> if (!c.disponivel) indisponivel() else respostaProximoPaciente(c) },
+        contem("pendências", "pendencias") to { c -> if (!c.disponivel) indisponivel() else respostaPendencias(c) },
+        ehOi to { _ ->
+            Resposta("Olá! Posso mostrar o próximo paciente ou as pendências do dia.")
+        }
     )
 
     private val respostaPadraoMedico = Resposta(
         "Entendi. Posso mostrar o próximo paciente ou as pendências do dia."
     )
+
+    private const val LEMBRETE_MEDICO = " Lembrete: só o médico confirma o resultado."
 
     private fun indisponivel() = Resposta(CONTEXTO_INDISPONIVEL)
 
@@ -78,16 +110,16 @@ object RespostasSimuladas {
         return when {
             nome.isBlank() || c.ultimoExameStatus.isBlank() -> Resposta(
                 "Para enviar um exame, use a aba Documentos. Eu organizo os pontos principais " +
-                    "e o seu médico revisa — só ele confirma o resultado."
+                    "e o seu médico revisa.$LEMBRETE_MEDICO"
             )
             c.ultimoExameStatus == StatusDocumento.CONFIRMADO || c.ultimoExameStatus == StatusDocumento.CORRIGIDO -> Resposta(
                 "${medicoOuGenerico(c.nomeMedico, "O")} já revisou o resumo de $nome. " +
-                    "Veja na aba Documentos — a avaliação é dele. Para enviar outro, use a aba Documentos.",
+                    "Veja na aba Documentos. Para enviar outro, use a aba Documentos.$LEMBRETE_MEDICO",
                 fonte = "$nome · pág. 1, linhas 8–14"
             )
             else -> Resposta(
                 "Seu exame $nome já está com ${medicoOuGenerico(c.nomeMedico, "o")} para revisão. " +
-                    "Para enviar outro, use a aba Documentos. Só ele confirma o resultado."
+                    "Para enviar outro, use a aba Documentos.$LEMBRETE_MEDICO"
             )
         }
     }
@@ -139,8 +171,6 @@ object RespostasSimuladas {
         val medico = perfil == "medico"
         val gatilhos = if (medico) gatilhosMedico else gatilhosPaciente
         val padrao = if (medico) respostaPadraoMedico else respostaPadraoPaciente
-        return gatilhos.firstOrNull { (palavras, _) ->
-            palavras.any { mensagem.contains(it, ignoreCase = true) }
-        }?.second?.invoke(contexto) ?: padrao
+        return gatilhos.firstOrNull { (combina, _) -> combina(mensagem) }?.second?.invoke(contexto) ?: padrao
     }
 }
