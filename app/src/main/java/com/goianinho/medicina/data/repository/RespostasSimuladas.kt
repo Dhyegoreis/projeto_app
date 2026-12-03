@@ -14,6 +14,8 @@ object RespostasSimuladas {
     // Os campos de fonte (ultimoExame*, documentoPendente, proximoPacienteDocumento) só
     // podem trazer documento já revisado para o paciente (RN-05); o médico pode citar pendente.
     data class Contexto(
+        // false = o contexto não carregou: respostas que dependem de dados dizem isso (C-05)
+        val disponivel: Boolean = true,
         // Paciente
         val nomeMedico: String = "",
         val ultimoExameNome: String = "",
@@ -27,14 +29,18 @@ object RespostasSimuladas {
         val proximoPacienteDocumento: String = ""
     )
 
+    const val CONTEXTO_INDISPONIVEL = "Não consegui carregar seus dados agora. Tente de novo em instantes."
+
     // Contador simulado de pacientes sem resposta (spec §10)
     const val PACIENTES_SEM_RESPOSTA = 1
 
     // Cada gatilho tem uma lista de variações; vale a primeira lista que combinar.
     private val gatilhosPaciente: List<Pair<List<String>, (Contexto) -> Resposta>> = listOf(
-        listOf("exame") to ::respostaExamePaciente,
+        listOf("exame") to { c -> if (!c.disponivel) indisponivel() else respostaExamePaciente(c) },
         listOf("consulta") to { c ->
-            if (c.proximaConsulta.isNotBlank()) {
+            if (!c.disponivel) {
+                indisponivel()
+            } else if (c.proximaConsulta.isNotBlank()) {
                 Resposta(
                     "Sua próxima consulta é ${c.proximaConsulta}. " +
                         "Para marcar outra, escolha um horário livre na aba Agenda."
@@ -56,13 +62,15 @@ object RespostasSimuladas {
     )
 
     private val gatilhosMedico: List<Pair<List<String>, (Contexto) -> Resposta>> = listOf(
-        listOf("próximo paciente", "proximo paciente") to ::respostaProximoPaciente,
-        listOf("pendências", "pendencias") to ::respostaPendencias
+        listOf("próximo paciente", "proximo paciente") to { c -> if (!c.disponivel) indisponivel() else respostaProximoPaciente(c) },
+        listOf("pendências", "pendencias") to { c -> if (!c.disponivel) indisponivel() else respostaPendencias(c) }
     )
 
     private val respostaPadraoMedico = Resposta(
         "Entendi. Posso mostrar o próximo paciente ou as pendências do dia."
     )
+
+    private fun indisponivel() = Resposta(CONTEXTO_INDISPONIVEL)
 
     private fun respostaExamePaciente(c: Contexto): Resposta {
         val nome = c.ultimoExameNome

@@ -1,8 +1,13 @@
 package com.goianinho.medicina.ui.chat
 
+import com.goianinho.medicina.data.model.Consulta
+import com.goianinho.medicina.ui.comum.consultaDoMomento
+import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Calendar
+import java.util.Date
 
 class ChatRegrasTest {
     @Test fun paciente_gravaDonoEPacienteEMedico() {
@@ -18,4 +23,22 @@ class ChatRegrasTest {
     @Test fun pacienteSemMedico_naoMonta() = assertNull(mensagemDoUsuario("paciente", "p1", "", "oi"))
     @Test fun textoEmBranco_naoMonta() = assertNull(mensagemDoUsuario("medico", "m1", "", "   "))
     @Test fun perfilInvalido_naoMonta() = assertNull(mensagemDoUsuario("", "x", "m1", "oi"))
+
+    private fun data(ano: Int, mes: Int, dia: Int, h: Int = 0, min: Int = 0, seg: Int = 0): Date =
+        Calendar.getInstance().apply { clear(); set(ano, mes - 1, dia, h, min, seg) }.time
+
+    @Test fun inicioDoDia_zeraHora() =
+        assertEquals(data(2026, 12, 3), inicioDoDia(data(2026, 12, 3, 23, 59, 30), 0))
+
+    @Test fun inicioDoDia_amanha() =
+        assertEquals(data(2026, 12, 4), inicioDoDia(data(2026, 12, 3, 23, 59), 1))
+
+    @Test fun inicioDoDia_viradaDeAno() =
+        assertEquals(data(2027, 1, 1), inicioDoDia(data(2026, 12, 31, 10, 0), 1))
+
+    @Test fun consultaTerminada_naoEAProxima() {
+        val nove = Consulta(id = "a", dataHora = Timestamp(data(2026, 12, 3, 9, 0)))
+        val dez = Consulta(id = "b", dataHora = Timestamp(data(2026, 12, 3, 10, 0)))
+        assertEquals("b", consultaDoMomento(listOf(nove, dez), data(2026, 12, 3, 9, 31))?.id)
+    }
 }

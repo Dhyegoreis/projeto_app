@@ -19,19 +19,26 @@ import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -42,12 +49,12 @@ data class ChatUiState(
     val perfil: String = "", val nomeUsuario: String = "", val nomeMedico: String = "",
     val mensagens: List<Mensagem> = emptyList(),
     val carregando: Boolean = true, val erroFatal: String? = null, val avisoContexto: String? = null,
-    val enviando: Boolean = false, val digitando: Boolean = false,
+    val enviando: Boolean = false, val digitando: Boolean = false, val contextoPronto: Boolean = false,
     val textoDevolvido: String? = null, val erro: String? = null, val aviso: String? = null,
     val consultasHoje: Int? = null, val paraRevisar: Int? = null,
     val semResposta: Int = RespostasSimuladas.PACIENTES_SEM_RESPOSTA
 ) {
-    val podeEnviar: Boolean get() = !carregando && erroFatal == null && !enviando
+    val podeEnviar: Boolean get() = !carregando && contextoPronto && erroFatal == null && !enviando
 }
 
 class ChatViewModel(
@@ -64,11 +71,12 @@ class ChatViewModel(
     private var medicoIdDoPaciente = ""
     private var trabalho: Job? = null
 
-    // Dados para o contexto da resposta simulada (RespostasSimuladas.Contexto)
-    private var ultimoExame: Documento? = null
-    private var proximaConsulta: Consulta? = null
-    private var pendentes: List<Documento> = emptyList()
-    private var consultasHoje: List<Consulta> = emptyList()
+    private var trabalhoContexto: Job? = null
+    private var conversaChegou = false
+
+    // Contexto da resposta simulada: null enquanto carrega; disponivel=false se falhou (C-05)
+    private val contexto = MutableStateFlow<RespostasSimuladas.Contexto?>(null)
+    private var proximoPacienteId = ""
     private val nomesPacientes = mutableMapOf<String, String>()
     private val nomesEmBusca = mutableSetOf<String>()
 
@@ -78,16 +86,20 @@ class ChatViewModel(
 
     fun tentarDeNovo() = carregar()
 
+    // Reinicia só a coleta do contexto; a conversa segue como está
+    fun tentarContextoDeNovo() {
+        if (uid.isBlank() || _uiState.value.erroFatal != null) return
+        iniciarContexto(uid, _uiState.value.perfil)
+    }
+
     private fun carregar() {
         trabalho?.cancel()
+        trabalhoContexto?.cancel()
         uid = ""
         medicoIdDoPaciente = ""
-        ultimoExame = null
-        proximaConsulta = null
-        pendentes = emptyList()
-        consultasHoje = emptyList()
-        nomesPacientes.clear()
-        nomesEmBusca.clear()
+        conversaChegou = false
+        contexto.value = null
+        limparCaches()
         _uiState.value = ChatUiState()
         trabalho = viewModelScope.launch {
             val logado = auth.usuarioLogadoUid
@@ -103,26 +115,55 @@ class ChatViewModel(
             uid = logado
             _uiState.update { it.copy(perfil = usuario.perfil, nomeUsuario = usuario.nome) }
             when (usuario.perfil) {
-                "medico" -> iniciarContextoDoMedico(logado)
+                "medico" -> Unit
                 "paciente" -> {
                     if (usuario.medicoId.isBlank()) {
                         _uiState.update { it.copy(carregando = false, erroFatal = ERRO_SEM_MEDICO) }
                         return@launch
                     }
                     medicoIdDoPaciente = usuario.medicoId
-                    iniciarContextoDoPaciente(logado, usuario.medicoId)
                 }
                 else -> {
                     _uiState.update { it.copy(carregando = false, erroFatal = "Perfil de usuário inválido.") }
                     return@launch
                 }
             }
+            iniciarContexto(logado, usuario.perfil)
             chat.ouvirConversa(logado)
                 .catch { e ->
                     Log.e("Goianinho", "ouvir conversa falhou", e)
+                    trabalhoContexto?.cancel() // sem listeners vivos atrás da TelaErro
                     _uiState.update { it.copy(carregando = false, erroFatal = mensagemDeErro(e)) }
                 }
-                .collect { lista -> _uiState.update { it.copy(mensagens = lista, carregando = false) } }
+                .collect { lista ->
+                    conversaChegou = true
+                    _uiState.update { it.copy(mensagens = lista) }
+                    liberarSePronto()
+                }
+        }
+    }
+
+    private fun limparCaches() {
+        proximoPacienteId = ""
+        nomesPacientes.clear()
+        nomesEmBusca.clear()
+    }
+
+    // carregando só cai quando a conversa E o contexto já chegaram (ou falharam)
+    private fun liberarSePronto() {
+        val pronto = contexto.value != null
+        _uiState.update {
+            it.copy(contextoPronto = pronto, carregando = if (conversaChegou && pronto) false else it.carregando)
+        }
+    }
+
+    private fun iniciarContexto(uid: String, perfil: String) {
+        trabalhoContexto?.cancel()
+        contexto.value = null
+        limparCaches()
+        _uiState.update { it.copy(avisoContexto = null, contextoPronto = false) }
+        trabalhoContexto = viewModelScope.launch {
+            if (perfil == "medico") coletarContextoDoMedico(uid) else coletarContextoDoPaciente(uid)
         }
     }
 
@@ -136,89 +177,102 @@ class ChatViewModel(
             Result.failure(e)
         }
 
-    // Mantém o registro da ponte ativo enquanto o trabalho vive e o remove ao cancelar
-    private fun CoroutineScope.ouvirPonte(registrar: () -> ListenerRegistration) {
+    private suspend fun coletarContextoDoPaciente(uid: String) = coroutineScope {
         launch {
-            val registro = registrar()
-            try {
-                awaitCancellation()
-            } finally {
-                registro.remove()
-            }
-        }
-    }
-
-    private fun CoroutineScope.iniciarContextoDoPaciente(uid: String, medicoId: String) {
-        ouvirPonte { documentos.ouvirDoPaciente(uid, 1, onErro = ::mostrarAvisoContexto) { lista -> ultimoExame = lista.firstOrNull() } }
-        ouvirPonte { agenda.ouvirProximaConsulta(uid, onErro = ::mostrarAvisoContexto) { consulta -> proximaConsulta = consulta } }
-        launch {
-            buscarPerfil(medicoId)
+            buscarPerfil(medicoIdDoPaciente)
                 .onSuccess { medico -> _uiState.update { it.copy(nomeMedico = medico.nome) } }
                 .onFailure { e ->
                     // O chat continua funcionando; a tela usa um nome genérico
                     Log.e("Goianinho", "buscar nome do medico falhou", e)
                 }
         }
+        combine(
+            documentos.ouvirDoPaciente(uid, 1),
+            agenda.ouvirProximaConsulta(uid),
+            tickerDeUmMinuto()
+        ) { docs, consultas, _ ->
+            val exame = docs.firstOrNull()
+            RespostasSimuladas.Contexto(
+                ultimoExameNome = exame?.nome.orEmpty(),
+                ultimoExameStatus = exame?.status.orEmpty(),
+                proximaConsulta = consultaDoMomento(consultas)?.dataHora?.toDate()?.let(::formatarConsulta).orEmpty()
+            )
+        }
+            .catch { e -> contextoFalhou(e) }
+            .collect { novo ->
+                contexto.value = novo
+                liberarSePronto()
+            }
     }
 
-    private fun CoroutineScope.iniciarContextoDoMedico(uid: String) {
-        ouvirPonte {
-            documentos.ouvirPendentes(uid, onErro = ::mostrarAvisoContexto) { lista ->
-                pendentes = lista
-                _uiState.update { it.copy(paraRevisar = lista.size) }
-            }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun coletarContextoDoMedico(uid: String) = coroutineScope {
+        // Só emite na virada do dia; o "próximo paciente" é recalculado pelo ticker
+        val diaAtual: Flow<Date> = tickerDeUmMinuto().map { inicioDoDia(Date(), 0) }.distinctUntilChanged()
+        val consultasDoDia = diaAtual.flatMapLatest { ini ->
+            agenda.ouvirConsultasDoDia(uid, Timestamp(ini), Timestamp(inicioDoDia(ini, 1)))
+        }.onEach { lista ->
+            _uiState.update { it.copy(consultasHoje = lista.count { c -> c.status != "cancelada" }) }
+            buscarNomesDosPacientes(lista)
         }
-        val inicio = inicioDoDia(0)
-        val fim = inicioDoDia(1)
-        ouvirPonte {
-            agenda.ouvirConsultasDoDia(uid, inicio, fim, onErro = ::mostrarAvisoContexto) { lista ->
-                consultasHoje = lista
-                _uiState.update { it.copy(consultasHoje = lista.count { c -> c.status != "cancelada" }) }
-                buscarNomesDosPacientes(lista)
-            }
+        val pendentes = documentos.ouvirPendentes(uid)
+            .onEach { lista -> _uiState.update { it.copy(paraRevisar = lista.size) } }
+        combine(consultasDoDia, pendentes, tickerDeUmMinuto()) { lista, pend, _ ->
+            val proxima = consultaDoMomento(lista, Date())
+            val pacienteId = proxima?.pacienteId.orEmpty()
+            proximoPacienteId = pacienteId
+            val hora = proxima?.dataHora?.toDate()?.let { SimpleDateFormat("HH:mm", PT_BR).format(it) }.orEmpty()
+            RespostasSimuladas.Contexto(
+                pendentes = pend.size,
+                documentoPendente = pend.firstOrNull()?.nome.orEmpty(),
+                proximoPacienteNome = nomesPacientes[pacienteId].orEmpty(),
+                proximoPacienteHora = hora,
+                proximoPacienteDocumento = pend.firstOrNull { it.pacienteId == pacienteId }?.nome.orEmpty()
+            )
         }
+            .catch { e -> contextoFalhou(e) }
+            .collect { novo ->
+                contexto.value = novo
+                liberarSePronto()
+            }
     }
 
-    // Guarda o nome dos pacientes das consultas do dia para a resposta "próximo paciente" (não bloqueia nada)
-    private fun buscarNomesDosPacientes(lista: List<Consulta>) {
+    // Erro no contexto: o chat segue liberado, mas as respostas dizem que faltam dados
+    private fun contextoFalhou(e: Throwable) {
+        Log.e("Goianinho", "carregar contexto falhou", e)
+        contexto.value = RespostasSimuladas.Contexto(disponivel = false)
+        _uiState.update { it.copy(avisoContexto = mensagemDeErro(e)) }
+        liberarSePronto()
+    }
+
+    // Guarda o nome dos pacientes das consultas do dia para a resposta "próximo paciente" (não bloqueia nada).
+    // Roda sob o job do contexto: tentarContextoDeNovo cancela e nenhuma coroutine velha mexe no cache novo.
+    private fun CoroutineScope.buscarNomesDosPacientes(lista: List<Consulta>) {
         lista.filter { it.status != "cancelada" }
             .map { it.pacienteId }
             .filter { it.isNotBlank() && !nomesPacientes.containsKey(it) && nomesEmBusca.add(it) }
             .distinct()
             .forEach { pacienteId ->
-                viewModelScope.launch {
-                    buscarPerfil(pacienteId)
-                        .onSuccess { nomesPacientes[pacienteId] = it.nome }
-                        .onFailure { e ->
-                            // A resposta usa "um paciente" quando o nome não está disponível
-                            Log.e("Goianinho", "buscar nome do paciente falhou", e)
-                        }
-                    nomesEmBusca.remove(pacienteId)
+                launch {
+                    try {
+                        buscarPerfil(pacienteId)
+                            .onSuccess { nomesPacientes[pacienteId] = it.nome }
+                            .onFailure { e ->
+                                // A resposta usa "um paciente" quando o nome não está disponível
+                                Log.e("Goianinho", "buscar nome do paciente falhou", e)
+                            }
+                    } finally {
+                        nomesEmBusca.remove(pacienteId)
+                    }
                 }
             }
     }
 
-// Monta os dados que a resposta simulada usa, no momento do envio
-    private fun montarContexto(perfil: String): RespostasSimuladas.Contexto {
-        if (perfil == "medico") {
-            val proxima = consultaDoMomento(consultasHoje)
-            val pacienteId = proxima?.pacienteId.orEmpty()
-            val hora = proxima?.dataHora?.toDate()?.let { SimpleDateFormat("HH:mm", PT_BR).format(it) }.orEmpty()
-            return RespostasSimuladas.Contexto(
-                pendentes = pendentes.size,
-                documentoPendente = pendentes.firstOrNull()?.nome.orEmpty(),
-                proximoPacienteNome = nomesPacientes[pacienteId].orEmpty(),
-                proximoPacienteHora = hora,
-                proximoPacienteDocumento = pendentes.firstOrNull { it.pacienteId == pacienteId }?.nome.orEmpty()
-            )
-        }
-        return RespostasSimuladas.Contexto(
-            nomeMedico = _uiState.value.nomeMedico,
-            ultimoExameNome = ultimoExame?.nome.orEmpty(),
-            ultimoExameStatus = ultimoExame?.status.orEmpty(),
-            proximaConsulta = proximaConsulta?.dataHora?.toDate()?.let(::formatarConsulta).orEmpty()
-        )
-    }
+    // Monta os dados que a resposta simulada usa, no momento do envio.
+    // O nome do médico e o do próximo paciente chegam por buscas separadas e podem vir depois do contexto.
+    private fun montarContexto(perfil: String, base: RespostasSimuladas.Contexto): RespostasSimuladas.Contexto =
+        if (perfil == "medico") base.copy(proximoPacienteNome = nomesPacientes[proximoPacienteId].orEmpty())
+        else base.copy(nomeMedico = _uiState.value.nomeMedico)
 
     // "Qui, 24/10 às 09:30"
     private fun formatarConsulta(data: Date): String {
@@ -227,27 +281,12 @@ class ChatViewModel(
         return "$dia, ${SimpleDateFormat("dd/MM", PT_BR).format(data)} às ${SimpleDateFormat("HH:mm", PT_BR).format(data)}"
     }
 
-    private fun inicioDoDia(diasAFrente: Int): Timestamp {
-        val c = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, diasAFrente)
-        }
-        return Timestamp(c.time)
-    }
-
-    // Erro de listener do contexto: aviso fixo, mas o chat continua liberado
-    private fun mostrarAvisoContexto(mensagem: String) {
-        _uiState.update { it.copy(avisoContexto = mensagem) }
-    }
-
     fun enviar(texto: String) {
         val estado = _uiState.value
         if (!estado.podeEnviar) return
         val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return
-        val contexto = montarContexto(estado.perfil)
+        val base = contexto.value ?: return
+        val contexto = montarContexto(estado.perfil, base)
         viewModelScope.launch {
             chat.gravar(minha)
                 .onFailure { e ->
@@ -284,3 +323,10 @@ class ChatViewModel(
 }
 
 private val PT_BR = Locale("pt", "BR")
+
+private fun tickerDeUmMinuto(): Flow<Unit> = flow {
+    while (true) {
+        emit(Unit)
+        delay(60_000)
+    }
+}

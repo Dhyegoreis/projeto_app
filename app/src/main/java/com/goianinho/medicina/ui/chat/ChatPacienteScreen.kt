@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,7 +73,12 @@ fun ChatPacienteScreen() {
                 color = CinzaTexto
             )
         }
-        state.avisoContexto?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        state.avisoContexto?.let {
+            AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            TextButton(onClick = viewModel::tentarContextoDeNovo, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Tentar de novo")
+            }
+        }
         state.erro?.let {
             AvisoErro(
                 it,
