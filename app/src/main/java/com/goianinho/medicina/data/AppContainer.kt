@@ -3,7 +3,7 @@ package com.goianinho.medicina.data
 import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
-import com.goianinho.medicina.data.repository.MensagemRepository
+import com.goianinho.medicina.data.repository.ChatRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -19,7 +19,7 @@ class AppContainer {
     private val db = FirebaseFirestore.getInstance()
 
     val authRepository = AuthRepository(auth, db)
-    val chatRepository = MensagemRepository()
+    val chatRepository = ChatRepository(db)
     val documentoRepository = DocumentoRepository(db)
     val agendaRepository = AgendaRepository(db)
 }

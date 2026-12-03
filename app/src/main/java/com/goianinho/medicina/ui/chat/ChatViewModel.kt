@@ -9,9 +9,13 @@ import com.goianinho.medicina.data.model.Mensagem
 import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
-import com.goianinho.medicina.data.repository.MensagemRepository
+import com.goianinho.medicina.data.repository.ChatRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.consultaDoMomento
+import com.goianinho.medicina.ui.comum.mensagemDeErro
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
@@ -41,7 +45,7 @@ data class ChatUiState(
 
 class ChatViewModel(
     private val auth: AuthRepository = AuthRepository(),
-    private val repo: MensagemRepository = MensagemRepository(),
+    private val repo: ChatRepository = ChatRepository(FirebaseFirestore.getInstance()),
     private val documentoRepo: DocumentoRepository = DocumentoRepository(),
     private val agendaRepo: AgendaRepository = AgendaRepository()
 ) : ViewModel() {
@@ -52,7 +56,7 @@ class ChatViewModel(
     private var uid = ""
     private var medicoIdDoPaciente = ""
 
-    private var listenerMensagens: ListenerRegistration? = null
+    private var jobMensagens: Job? = null
     private var listenerPendentes: ListenerRegistration? = null
     private var listenerConsultas: ListenerRegistration? = null
     private var listenerUltimoExame: ListenerRegistration? = null
@@ -99,10 +103,7 @@ class ChatViewModel(
             _uiState.update { it.copy(bloqueio = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.") }
             return
         }
-        listenerMensagens?.remove()
-        listenerMensagens = repo.ouvirDoPaciente(uid, onErro = ::mostrarBloqueio) { lista ->
-            _uiState.update { it.copy(mensagens = lista) }
-        }
+        ouvirMensagens(uid)
         listenerUltimoExame?.remove()
         listenerUltimoExame = documentoRepo.ouvirDoPaciente(uid, 1, onErro = ::mostrarAvisoContadores) { lista ->
             ultimoExame = lista.firstOrNull()
@@ -125,10 +126,7 @@ class ChatViewModel(
     }
 
     private fun iniciarComoMedico(uid: String) {
-        listenerMensagens?.remove()
-        listenerMensagens = repo.ouvirDoMedico(uid, onErro = ::mostrarBloqueio) { lista ->
-            _uiState.update { it.copy(mensagens = lista) }
-        }
+        ouvirMensagens(uid)
         listenerPendentes?.remove()
         listenerPendentes = documentoRepo.ouvirPendentes(uid, onErro = ::mostrarAvisoContadores) { lista ->
             pendentes = lista
@@ -141,6 +139,18 @@ class ChatViewModel(
             consultasHoje = lista
             _uiState.update { it.copy(consultasHoje = lista.count { c -> c.status != "cancelada" }) }
             buscarNomesDosPacientes(lista)
+        }
+    }
+
+    private fun ouvirMensagens(uid: String) {
+        jobMensagens?.cancel()
+        jobMensagens = viewModelScope.launch {
+            repo.ouvirConversa(uid)
+                .catch { e ->
+                    Log.e("Goianinho", "ouvir mensagens falhou", e)
+                    mostrarBloqueio(mensagemDeErro(e))
+                }
+                .collect { lista -> _uiState.update { it.copy(mensagens = lista) } }
         }
     }
 
@@ -222,25 +232,28 @@ class ChatViewModel(
     }
 
     fun enviar(texto: String) {
-        if (texto.isBlank()) return
         val estado = _uiState.value
         if (uid.isBlank()) return
-        val mensagem = if (estado.perfil == "medico") {
-            Mensagem(pacienteId = "", medicoId = uid, autor = "usuario", texto = texto.trim())
-        } else {
-            if (estado.perfil != "paciente") return
-            if (medicoIdDoPaciente.isBlank()) {
-                _uiState.update { it.copy(erro = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.") }
-                return
-            }
-            Mensagem(
-                pacienteId = uid,
-                medicoId = medicoIdDoPaciente,
-                autor = "usuario",
-                texto = texto.trim()
-            )
+        if (estado.perfil == "paciente" && medicoIdDoPaciente.isBlank()) {
+            _uiState.update { it.copy(erro = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.") }
+            return
         }
-        repo.enviar(mensagem, estado.perfil, montarContexto(estado.perfil), onErro = ::mostrarErro)
+        val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return
+        val contexto = montarContexto(estado.perfil)
+        viewModelScope.launch {
+            repo.gravar(minha)
+                .onFailure { e ->
+                    Log.e("Goianinho", "enviar mensagem falhou", e)
+                    mostrarErro(mensagemDeErro(e))
+                    return@launch
+                }
+            val r = RespostasSimuladas.gerarResposta(minha.texto, estado.perfil, contexto)
+            repo.gravar(minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte))
+                .onFailure { e ->
+                    Log.e("Goianinho", "gravar resposta falhou", e)
+                    mostrarErro(mensagemDeErro(e))
+                }
+        }
     }
 
     fun limparErro() {
@@ -248,7 +261,7 @@ class ChatViewModel(
     }
 
     override fun onCleared() {
-        listenerMensagens?.remove()
+        jobMensagens?.cancel()
         listenerPendentes?.remove()
         listenerConsultas?.remove()
         listenerUltimoExame?.remove()
