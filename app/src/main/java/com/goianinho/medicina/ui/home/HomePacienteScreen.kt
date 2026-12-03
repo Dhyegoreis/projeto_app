@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.R
 import com.goianinho.medicina.data.model.Consulta
@@ -45,6 +46,7 @@ import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.StatusDocumento
 import com.goianinho.medicina.ui.comum.AVISO_VOZ
 import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.theme.AlertaFundo
 import com.goianinho.medicina.ui.theme.AlertaTexto
@@ -69,17 +71,27 @@ fun HomePacienteScreen(
     onSair: () -> Unit
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()   // L-12
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // H-02: enquanto carrega, não mostra "vazio" nem "Olá, " sem nome
+    if (state.carregando) {
+        TelaCarregando()
+        return
+    }
 
     val medico = state.nomeMedico
     val textoAssistente = if (medico.isNotEmpty()) "Goianinho · assistente de ${nomeDoMedico(medico)}"   // H-04
     else "Goianinho · seu assistente"
 
-    Box(Modifier.fillMaxSize().background(FundoApp)) {
+    Box(
+        Modifier.fillMaxSize().background(FundoApp),
+        contentAlignment = Alignment.TopCenter
+    ) {
         Column(
             Modifier
+                .widthIn(max = 600.dp)                      // RNF-04
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
@@ -101,7 +113,11 @@ fun HomePacienteScreen(
                 }) { Text("Sair", color = VerdePrincipal) }
             }
 
-            state.bloqueio?.let { AvisoErro(it) }
+            // H-03: erro no topo com "Tentar de novo"; o resto do painel continua visível
+            state.bloqueio?.let {
+                AvisoErro(it)
+                TextButton(onClick = viewModel::recarregar) { Text("Tentar de novo") }
+            }
 
             // Card do Goianinho
             Card(
@@ -179,7 +195,7 @@ fun HomePacienteScreen(
                 color = CinzaTexto
             )
             if (state.documentos.isEmpty()) {
-                Text("Nenhum documento enviado ainda", color = CinzaTexto)
+                Text("Você ainda não enviou documentos", color = CinzaTexto)   // RNF-05
             } else {
                 state.documentos.forEach { doc ->
                     ItemDocumento(doc, onAbrirDocumentos)
@@ -224,11 +240,13 @@ private fun CardProximaConsulta(consulta: Consulta?, medico: String, onClick: ()
     ) {
         val data = consulta?.dataHora?.toDate()
         if (consulta == null || data == null) {
-            Text(
-                "Nenhuma consulta marcada",
-                modifier = Modifier.padding(16.dp),
-                color = CinzaTexto
-            )
+            // RNF-05: texto da doc, com atalho para a Agenda
+            Column(Modifier.padding(16.dp)) {
+                Text("Você não tem consultas marcadas", color = CinzaTexto)
+                TextButton(onClick = onClick) {
+                    Text("Marcar consulta", color = VerdePrincipal, fontWeight = FontWeight.Bold)
+                }
+            }
         } else {
             val locale = Locale("pt", "BR")
             val diaSemana = SimpleDateFormat("EEE", locale).format(data)
