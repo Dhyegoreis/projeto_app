@@ -88,6 +88,7 @@ fun ChatMedicoScreen(
         }
         ChatConteudo(
             mensagens = state.mensagens,
+            digitando = state.digitando,
             chips = listOf("Próximo paciente", "Pendências do dia", "Abrir revisões"),
             onChip = { chip ->
                 if (chip == "Abrir revisões") onAbrirRevisao() else viewModel.enviar(chip)

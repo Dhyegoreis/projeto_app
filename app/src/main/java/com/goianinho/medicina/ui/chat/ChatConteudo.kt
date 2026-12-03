@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import com.goianinho.medicina.R
 import com.goianinho.medicina.data.model.Mensagem
 import com.goianinho.medicina.ui.theme.Branco
 import com.goianinho.medicina.ui.theme.CinzaBorda
+import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.VerdeEscuro
 import com.goianinho.medicina.ui.theme.VerdePrincipal
 
@@ -43,6 +45,7 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 @Composable
 fun ChatConteudo(
     mensagens: List<Mensagem>,
+    digitando: Boolean,
     chips: List<String>,
     onChip: (String) -> Unit,
     onEnviar: (String) -> Unit,
@@ -65,9 +68,10 @@ fun ChatConteudo(
         }
     }
 
-    // Rola para a última mensagem sempre que a lista muda
-    LaunchedEffect(mensagens) {
-        if (mensagens.isNotEmpty()) listState.animateScrollToItem(mensagens.lastIndex)
+    // Rola para o fim quando chega mensagem ou aparece o "digitando"
+    LaunchedEffect(mensagens.size, digitando) {
+        val total = mensagens.size + if (digitando) 1 else 0
+        if (total > 0) listState.animateScrollToItem(total - 1)
     }
 
     Column(modifier.fillMaxSize()) {
@@ -81,6 +85,11 @@ fun ChatConteudo(
         ) {
             itemsIndexed(mensagens, key = { i, m -> m.id.ifEmpty { "local-$i" } }) { _, msg ->
                 BolhaMensagem(msg, onFonteClick)
+            }
+            if (digitando) {
+                item(key = "digitando") {
+                    Text("Goianinho está digitando…", color = CinzaTexto, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
 

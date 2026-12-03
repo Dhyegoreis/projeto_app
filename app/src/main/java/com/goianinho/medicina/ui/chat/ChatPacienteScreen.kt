@@ -88,6 +88,7 @@ fun ChatPacienteScreen() {
         }
         ChatConteudo(
             mensagens = mensagens,
+            digitando = state.digitando,
             chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
             onChip = { viewModel.enviar(it) },
             onEnviar = { viewModel.enviar(it) },

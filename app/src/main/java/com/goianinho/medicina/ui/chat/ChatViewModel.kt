@@ -289,19 +289,37 @@ class ChatViewModel(
         val base = contexto.value ?: return
         val contexto = montarContexto(estado.perfil, base)
         viewModelScope.launch {
-            val falha = chat.gravar(minha).exceptionOrNull()
-            if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
-                Log.e("Goianinho", "enviar mensagem falhou", falha)
-                _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
-                return@launch
-            }
-            if (falha != null) _uiState.update { it.copy(erro = AVISO_NA_FILA) }
-            val r = RespostasSimuladas.gerarResposta(minha.texto, estado.perfil, contexto)
-            chat.gravar(minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte))
-                .onFailure { e ->
-                    Log.e("Goianinho", "gravar resposta falhou", e)
-                    _uiState.update { it.copy(erro = mensagemDeErro(e)) }
+            try {
+                val falha = chat.gravar(minha).exceptionOrNull()
+                if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
+                    Log.e("Goianinho", "enviar mensagem falhou", falha)
+                    _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
+                    return@launch
                 }
+                val naFila = falha != null
+                if (naFila) _uiState.update { it.copy(erro = AVISO_NA_FILA) }
+                _uiState.update { it.copy(digitando = true) }
+                delay(1_000)
+                val r = RespostasSimuladas.gerarResposta(minha.texto, estado.perfil, contexto)
+                val resposta = minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte)
+                if (naFila) {
+                    // Sem internet a gravacao nao termina: a resposta entra na fila e o envio acaba aqui
+                    viewModelScope.launch { gravarResposta(resposta, ignorarTimeout = true) }
+                } else {
+                    gravarResposta(resposta, ignorarTimeout = false)
+                }
+            } finally {
+                _uiState.update { it.copy(digitando = false) }
+            }
+        }
+    }
+
+    // Falha da resposta do Goianinho aparece para o usuario (C-02); a mensagem dele fica
+    private suspend fun gravarResposta(resposta: Mensagem, ignorarTimeout: Boolean) {
+        chat.gravar(resposta).onFailure { e ->
+            if (ignorarTimeout && classificarFalha(e) == FalhaEnvio.NA_FILA) return
+            Log.e("Goianinho", "gravar resposta falhou", e)
+            _uiState.update { it.copy(erro = mensagemDeErro(e)) }
         }
     }
 
