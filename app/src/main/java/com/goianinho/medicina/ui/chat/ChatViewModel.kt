@@ -288,6 +288,7 @@ class ChatViewModel(
         val minha = mensagemDoUsuario(estado.perfil, uid, medicoIdDoPaciente, texto) ?: return
         val base = contexto.value ?: return
         val contexto = montarContexto(estado.perfil, base)
+        _uiState.update { it.copy(enviando = true, erro = null) }
         viewModelScope.launch {
             try {
                 val falha = chat.gravar(minha).exceptionOrNull()
@@ -309,7 +310,7 @@ class ChatViewModel(
                     gravarResposta(resposta, ignorarTimeout = false)
                 }
             } finally {
-                _uiState.update { it.copy(digitando = false) }
+                _uiState.update { it.copy(enviando = false, digitando = false) }
             }
         }
     }

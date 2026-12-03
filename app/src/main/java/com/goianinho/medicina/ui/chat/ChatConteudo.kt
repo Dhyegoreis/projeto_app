@@ -49,6 +49,7 @@ fun ChatConteudo(
     chips: List<String>,
     onChip: (String) -> Unit,
     onEnviar: (String) -> Unit,
+    onVoz: () -> Unit,
     textoDevolvido: String?,
     onTextoDevolvidoUsado: () -> Unit,
     onFonteClick: ((String) -> Unit)?,
