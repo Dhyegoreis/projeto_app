@@ -1,6 +1,8 @@
 package com.goianinho.medicina.ui.chat
 
 import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.comum.TelaCarregando
+import com.goianinho.medicina.ui.comum.TelaErro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,8 +31,17 @@ import androidx.compose.foundation.layout.RowScope
 fun ChatMedicoScreen(
     onAbrirRevisao: () -> Unit
 ) {
-    val viewModel: ChatViewModel = viewModel()
+    val viewModel: ChatViewModel = viewModel(factory = ChatViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+
+    if (state.carregando) {
+        TelaCarregando()
+        return
+    }
+    state.erroFatal?.let {
+        TelaErro(it, onTentarDeNovo = viewModel::tentarDeNovo)
+        return
+    }
 
     Column(Modifier.fillMaxSize().background(FundoApp)) {
         Column(
@@ -51,8 +62,7 @@ fun ChatMedicoScreen(
                 color = VerdeClaro
             )
         }
-        state.bloqueio?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-        state.avisoContadores?.takeIf { it != state.bloqueio }?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        state.avisoContexto?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         state.erro?.let {
             AvisoErro(
                 it,
@@ -66,8 +76,8 @@ fun ChatMedicoScreen(
                 .background(Branco)
                 .padding(vertical = 8.dp)
         ) {
-            Contador(state.consultasHoje, "consultas hoje", AzulNoite)
-            Contador(state.paraRevisar, "para revisar", AlertaTexto)
+            state.consultasHoje?.let { Contador(it, "consultas hoje", AzulNoite) }
+            state.paraRevisar?.let { Contador(it, "para revisar", AlertaTexto) }
             Contador(state.semResposta, "sem resposta", AzulNoite)
         }
         ChatConteudo(
@@ -80,7 +90,7 @@ fun ChatMedicoScreen(
             onFonteClick = { onAbrirRevisao() },
             placeholder = "Peça algo ao Goianinho…",
             corEnviar = AzulNoite,
-            enabled = state.perfil.isNotBlank() && state.bloqueio == null
+            enabled = state.podeEnviar
         )
     }
 }

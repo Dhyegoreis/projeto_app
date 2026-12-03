@@ -1,6 +1,8 @@
 package com.goianinho.medicina.ui.chat
 
 import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.comum.TelaCarregando
+import com.goianinho.medicina.ui.comum.TelaErro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,11 +26,20 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 
 @Composable
 fun ChatPacienteScreen() {
-    val viewModel: ChatViewModel = viewModel()
+    val viewModel: ChatViewModel = viewModel(factory = ChatViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
+    if (state.carregando) {
+        TelaCarregando()
+        return
+    }
+    state.erroFatal?.let {
+        TelaErro(it, onTentarDeNovo = viewModel::tentarDeNovo)
+        return
+    }
+
     // Com o histórico vazio, uma bolha local de boas-vindas (não é gravada)
-    val mensagens = if (state.mensagens.isEmpty() && state.bloqueio == null &&
+    val mensagens = if (state.mensagens.isEmpty() &&
         state.nomeUsuario.isNotBlank()) {
         listOf(
             Mensagem(
@@ -61,8 +72,7 @@ fun ChatPacienteScreen() {
                 color = CinzaTexto
             )
         }
-        state.bloqueio?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-        state.avisoContadores?.takeIf { it != state.bloqueio }?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        state.avisoContexto?.let { AvisoErro(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         state.erro?.let {
             AvisoErro(
                 it,
@@ -78,7 +88,7 @@ fun ChatPacienteScreen() {
             onFonteClick = null,
             placeholder = "Fale com o Goianinho…",
             corEnviar = VerdePrincipal,
-            enabled = state.perfil.isNotBlank() && state.bloqueio == null
+            enabled = state.podeEnviar
         )
     }
 }
