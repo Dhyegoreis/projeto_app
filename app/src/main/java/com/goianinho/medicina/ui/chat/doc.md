@@ -1,6 +1,6 @@
 # Módulo 2 — Chat com o Goianinho
 
-> **Versão v1.6 — Fase 2: backend no Firebase.** A Etapa 1 (telas visuais) está concluída. Este doc diz **o que já existe** e **o que você precisa fazer agora** (seções 2 e 3) e **os erros do código atual que você precisa corrigir** (seção "Erros encontrados"). Leia também os *padrões obrigatórios da fase 2*, iguais para todo o time.
+> **Versão v1.6 — Fase 2: backend no Firebase.** A Etapa 1 (telas visuais) está concluída. Este doc diz **o que já existe** e **o que você precisa fazer agora** (seções 2 e 3) e **os erros que o código tinha** (seção "Erros encontrados"; C-01 a C-11 já foram resolvidos nesta branch). Leia também os *padrões obrigatórios da fase 2*, iguais para todo o time.
 
 | | |
 |---|---|
@@ -122,6 +122,8 @@ Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (pa
 
 **Estado da base (decisão B):** o líder entregou a base, mas **cada módulo migra o próprio código**. Hoje o `AppContainer` ainda cria `chatRepository = MensagemRepository()`, `documentoRepository = DocumentoRepository()` e `agendaRepository = AgendaRepository()` sem argumentos, e os módulos ainda usam `getInstance()` e `traduzirErroAuth`/`traduzirErroFirestore` (que continuam em `data/repository/`, intactos). Roteiro de migração do **seu** módulo, nesta ordem:
 
+> Chat: já migrado nesta branch — `ChatRepository(db)`.
+
 1. O construtor do seu repositório passa a receber `db` (e `auth`, no caso do `AuthRepository`) e deixa de chamar `getInstance()`.
 2. Troque **a sua própria linha** no `AppContainer` para passar `db` (só a sua; as dos outros módulos ficam como estão, para não gerar conflito).
 3. Crie a `Factory` da sua ViewModel (Padrão 1) e use `viewModel(factory = ...)` na tela.
@@ -163,6 +165,8 @@ class XxxViewModel(private val repo: XxxRepository) : ViewModel() {
 // Na SUA tela
 val vm: XxxViewModel = viewModel(factory = XxxViewModel.Factory)
 ```
+
+> Chat: já migrado nesta branch — `ChatRepository(db)` (o `AppContainer` do chat já recebe o `db`).
 
 O Repository passa a **receber** `db` (e `auth`) no construtor — não cria mais `FirebaseFirestore.getInstance()` lá dentro.
 
@@ -340,7 +344,7 @@ viewModelScope.launch {
 2. **Campo `donoId` (mudança no modelo, feita pelo líder):** toda mensagem grava `donoId` = uid de quem conversa (paciente **ou** médico). Mensagem do Goianinho repete o `donoId` da conversa.
 3. **Histórico (RF-08):** `ouvirConversa(donoId): Flow<List<Mensagem>>` — `whereEqualTo("donoId", ...)` + `orderBy("criadaEm")`. Substitui `ouvirDoPaciente` e `ouvirDoMedico`. Pede índice composto (abrir o link do Logcat e avisar o líder).
 4. **Enviar (RF-09, RF-38):** `suspend enviar(...)`: grava a mensagem do usuário → mostra **"Goianinho está digitando…"** por ~1 s → grava a resposta com `autor = "goianinho"`. Tudo com `Result`.
-5. **Falha (RNF-02):** se não gravar, o **texto volta para o campo** e aparece `mensagemDeErro(e)`. Se falhar só a resposta, mostrar aviso — nada se perde.
+5. **Falha (RNF-02):** se o servidor recusar, o **texto volta para o campo** e aparece `mensagemDeErro(e)`; sem internet (timeout), a mensagem fica na fila e aparece `AVISO_NA_FILA`. Se falhar só a resposta, mostrar aviso — nada se perde.
 6. **Respostas (RN-03, RN-04):** acrescentar gatilhos **"dor"** (orienta procurar o médico/urgência, sem diagnosticar) e **"oi"/"olá"** (apresenta-se como assistente do Dr. X — P-04). Toda resposta sobre exame termina lembrando que o médico confirma.
 7. **Fonte (RF-10):** respostas sobre exame citam o **documento mais recente** do paciente (nome, página, linha) — já feito via `Contexto`; manter.
 8. **Visão do médico:** respostas simuladas usam os números reais do dia (consultas, revisões pendentes) — já feito; manter e conferir com o Início.
@@ -467,7 +471,8 @@ data class ChatUiState(
 
 // true = envio aceito. Botão Enviar usa o padrão; chips passam devolverSeRecusado = false (não mexem no rascunho)
 fun enviar(texto: String, devolverSeRecusado: Boolean = true): Boolean {
-    // texto vazio, !podeEnviar ou mensagem inválida: devolve false (RNF-06 / clique duplo)
+    // texto vazio devolve false; !podeEnviar, mensagem inválida ou contexto ainda null também devolvem false
+    // (RNF-06 / clique duplo) e, com devolverSeRecusado, devolvem o texto ao campo
     _uiState.update { it.copy(enviando = true, erro = null) }
     viewModelScope.launch {
         try {
