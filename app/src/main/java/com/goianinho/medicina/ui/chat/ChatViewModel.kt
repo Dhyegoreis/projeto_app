@@ -302,7 +302,7 @@ class ChatViewModel(
                 val falha = chat.gravar(minha).exceptionOrNull()
                 if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
                     Log.e("Goianinho", "enviar mensagem falhou", falha)
-                    _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
+                    _uiState.update { it.copy(textoDevolvido = if (devolverSeRecusado) minha.texto else it.textoDevolvido, erro = mensagemDeErro(falha)) }
                     return@launch
                 }
                 val naFila = falha != null

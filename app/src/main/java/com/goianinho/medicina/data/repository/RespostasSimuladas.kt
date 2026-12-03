@@ -114,7 +114,7 @@ object RespostasSimuladas {
             )
             c.ultimoExameStatus == StatusDocumento.CONFIRMADO || c.ultimoExameStatus == StatusDocumento.CORRIGIDO -> Resposta(
                 "${medicoOuGenerico(c.nomeMedico, "O")} já revisou o resumo de $nome. " +
-                    "Veja na aba Documentos. Para enviar outro, use a aba Documentos.$LEMBRETE_MEDICO",
+                    "Veja o resultado na aba Documentos, onde também pode enviar outro.$LEMBRETE_MEDICO",
                 fonte = "$nome · pág. 1, linhas 8–14"
             )
             else -> Resposta(

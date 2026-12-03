@@ -139,7 +139,7 @@ Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (pa
 
 ```kotlin
 // data/AppContainer.kt (líder)
-// Forma final, DEPOIS da migração dos 4 módulos. Hoje os repositórios de chat, documentos e agenda ainda são criados sem argumentos (o de chat ainda se chama MensagemRepository).
+// Forma final, DEPOIS da migração dos 4 módulos. Hoje os repositórios de chat, documentos e agenda ainda são criados sem argumentos (o de chat já se chama ChatRepository).
 class AppContainer {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
@@ -463,7 +463,7 @@ data class ChatUiState(
     val enviando: Boolean = false,         // RNF-03
     val digitando: Boolean = false,        // RF-38
     val textoDevolvido: String? = null,    // recusa do servidor: devolve o texto para o campo
-    val erro: String? = null,              // Snackbar: falha de envio ou AVISO_NA_FILA
+    val erro: String? = null,              // card AvisoErro inline: falha de envio ou AVISO_NA_FILA
     val aviso: String? = null              // Snackbar (voz)
 ) {
     val podeEnviar: Boolean get() = !carregando && contextoPronto && erroFatal == null && !enviando
