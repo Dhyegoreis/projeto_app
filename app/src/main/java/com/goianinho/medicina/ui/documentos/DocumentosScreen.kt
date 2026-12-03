@@ -1,51 +1,73 @@
-
 package com.goianinho.medicina.ui.documentos
 
-import com.goianinho.medicina.ui.comum.AvisoErro
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.StatusDocumento
+import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.theme.AlertaFundo
+import com.goianinho.medicina.ui.theme.AlertaTexto
+import com.goianinho.medicina.ui.theme.Branco
+import com.goianinho.medicina.ui.theme.CinzaBorda
+import com.goianinho.medicina.ui.theme.CinzaTexto
+import com.goianinho.medicina.ui.theme.VerdeClaro
+import com.goianinho.medicina.ui.theme.VerdeEscuro
+import com.goianinho.medicina.ui.theme.VerdePrincipal
+import com.goianinho.medicina.ui.theme.VerdeResumo
 
 @Composable
 fun DocumentosScreen() {
-    val viewModel: DocumentosViewModel = viewModel()
-    val state by viewModel.uiState.collectAsState()
+    val viewModel: DocumentosViewModel = viewModel(factory = DocumentosViewModel.Factory)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // D-09: mensagem de sucesso aparece num Snackbar e é limpa depois
+    LaunchedEffect(state.mensagem) {
+        state.mensagem?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.limparMensagem()
+        }
+    }
 
     val escolherArquivo = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -56,10 +78,7 @@ fun DocumentosScreen() {
                 context.contentResolver.getType(uri) == "application/pdf"
             ) "pdf" else "imagem"
 
-            viewModel.registrarDocumento(
-                nome = nome,
-                tipo = tipo
-            )
+            viewModel.registrarDocumento(nome = nome, tipo = tipo)
         }
     }
 
@@ -67,169 +86,220 @@ fun DocumentosScreen() {
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            val bytes = java.io.ByteArrayOutputStream().also {
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 70, it)
-            }.toByteArray()
-
-            if (bytes.size < 900_000) {
-                val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-                viewModel.registrarDocumento(
-                    nome = "Foto do documento",
-                    tipo = "imagem",
-                    base64 = base64
-                )
-            } else {
-                viewModel.avisarFotoGrande()
-            }
+            // D-04: reduz para 1280 px e recusa acima de 700 KB
+            viewModel.registrarFoto(
+                nome = "Foto do documento",
+                tipo = "imagem",
+                bitmap = bitmap
+            )
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose { viewModel.limparMensagem() }
-    }
+    val podeAgir = state.bloqueio == null && !state.salvando   // D-02
 
-    Scaffold { padding ->
-        Column(
+    // D-10: um Box e um único LazyColumn (sem Scaffold interno)
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
             modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 600.dp)
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "Meus documentos",
-                style = MaterialTheme.typography.headlineMedium
-            )
-
-            state.bloqueio?.let { bloqueio ->
-                Spacer(Modifier.height(8.dp))
-                AvisoErro(bloqueio)
-            }
-
-            state.erro?.let { erro ->
-                Spacer(Modifier.height(8.dp))
-                AvisoErro(erro, onSumir = { viewModel.limparErro() })
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                "Selecione um exame para registrar e acompanhar a revisão médica."
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    escolherArquivo.launch(
-                        arrayOf("application/pdf", "image/*")
+            item {
+                Column {
+                    Text(
+                        text = "Meus documentos",
+                        style = MaterialTheme.typography.headlineMedium
                     )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.bloqueio == null
-            ) {
-                Text("Enviar arquivo PDF ou imagem")
+
+                    state.bloqueio?.let { bloqueio ->
+                        Spacer(Modifier.height(8.dp))
+                        AvisoErro(bloqueio)
+
+                        if (state.erroNaLista) {
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = viewModel::tentarDeNovo) {
+                                Text("Tentar de novo")
+                            }
+                        }
+                    }
+
+                    state.erro?.let { erro ->
+                        Spacer(Modifier.height(8.dp))
+                        AvisoErro(erro, onSumir = { viewModel.limparErro() })
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        "Selecione um exame para registrar e acompanhar a revisão médica.",
+                        color = CinzaTexto
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(
+                        onClick = {
+                            escolherArquivo.launch(arrayOf("application/pdf", "image/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = podeAgir
+                    ) {
+                        Text("Enviar arquivo PDF ou imagem")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            // D-03: aparelho sem app de câmera não fecha o app
+                            try {
+                                tirarFoto.launch(null)
+                            } catch (e: ActivityNotFoundException) {
+                                viewModel.avisar("Não encontramos a câmera neste aparelho.")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = podeAgir
+                    ) {
+                        Text("Tirar foto")
+                    }
+
+                    if (state.salvando) {
+                        Spacer(Modifier.height(8.dp))
+                        CircularProgressIndicator()
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        text = "Documentos anteriores",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
             }
-
-            OutlinedButton(
-                onClick = { tirarFoto.launch(null) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.bloqueio == null
-            ) {
-                Text("Tirar foto")
-            }
-
-            state.mensagem?.let { mensagem ->
-                Text(
-                    text = mensagem,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = "Documentos anteriores",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(Modifier.height(8.dp))
 
             if (state.carregando) {
-                CircularProgressIndicator()
+                item { CircularProgressIndicator() }
             } else if (state.documentos.isEmpty()) {
-                Text("Nenhum documento registrado ainda.")
+                item { Text("Você ainda não enviou documentos") }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = state.documentos,
-                        key = { it.id }
-                    ) { documento ->
-                        DocumentoCard(documento)
-                    }
+                itemsIndexed(items = state.documentos, key = { _, doc -> doc.id }) { indice, documento ->
+                    DocumentoCard(documento, state.nomeMedico, destaque = indice == 0)
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
 @Composable
-private fun DocumentoCard(documento: Documento) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+internal fun EtiquetaStatus(texto: String, fundo: Color, corTexto: Color) {
+    Text(
+        text = texto,
+        color = corTexto,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier
+            .background(fundo, RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun DocumentoCard(documento: Documento, nomeMedico: String, destaque: Boolean) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Branco),
+        border = BorderStroke(
+            width = if (destaque) 2.dp else 1.dp,
+            color = if (destaque) VerdePrincipal else CinzaBorda
+        )
+    ) {
+        Column(modifier = Modifier.padding(if (destaque) 20.dp else 16.dp)) {
             Text(
                 text = documento.nome,
-                style = MaterialTheme.typography.titleMedium
+                style = if (destaque) {
+                    MaterialTheme.typography.titleLarge
+                } else {
+                    MaterialTheme.typography.titleMedium
+                }
             )
 
-            Text("Tipo: ${documento.tipo.uppercase()}")
-            Text("Status: ${rotuloDoStatus(documento.status)}")
+            Spacer(Modifier.height(4.dp))
+            Text("Tipo: ${documento.tipo.uppercase()}", color = CinzaTexto)
+
+            Spacer(Modifier.height(8.dp))
+            when (documento.status) {
+                StatusDocumento.AGUARDANDO_MEDICO ->
+                    EtiquetaStatus(rotuloDoStatus(documento.status), AlertaFundo, AlertaTexto)
+                StatusDocumento.CONFIRMADO, StatusDocumento.CORRIGIDO ->
+                    EtiquetaStatus(rotuloDoStatus(documento.status), VerdeClaro, VerdeEscuro)
+                else ->
+                    EtiquetaStatus(rotuloDoStatus(documento.status), VerdeResumo, CinzaTexto)
+            }
 
             Spacer(Modifier.height(12.dp))
 
-            Text(
-                "Resumo do Goianinho",
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            // RN-05: o resumo só vale para o paciente depois da confirmação do médico
-            val liberado = documento.status == StatusDocumento.CONFIRMADO ||
-                documento.status == StatusDocumento.CORRIGIDO
-
-            if (!liberado) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(VerdeResumo, RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
                 Text(
-                    if (documento.status == StatusDocumento.ARQUIVADO) "Este documento foi arquivado."
-                    else "O resumo fica disponível depois que o médico confirmar."
+                    "Resumo do Goianinho",
+                    style = MaterialTheme.typography.titleSmall
                 )
-            } else {
-                val temObservacao = documento.observacao.isNotBlank()
-                if (documento.status == StatusDocumento.CORRIGIDO) {
-                    Text(
-                        if (temObservacao) "O médico corrigiu este resumo. Leia a observação."
-                        else "O médico corrigiu este resumo.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
 
-                if (documento.resumo.isEmpty()) {
-                    Text("Resumo ainda não disponível.")
+                // RN-05: o resumo só vale para o paciente depois da confirmação do médico
+                val liberado = documento.status == StatusDocumento.CONFIRMADO ||
+                        documento.status == StatusDocumento.CORRIGIDO
+
+                if (!liberado) {
+                    Text(
+                        when (documento.status) {
+                            StatusDocumento.ARQUIVADO -> "Este documento foi arquivado."
+                            // D-07: texto da v1.6 com o nome do médico
+                            else -> if (nomeMedico.isBlank()) {
+                                "Aguardando revisão do seu médico"
+                            } else {
+                                "Aguardando revisão do Dr. $nomeMedico"
+                            }
+                        }
+                    )
                 } else {
-                    documento.resumo.forEach { ponto ->
-                        Spacer(Modifier.height(8.dp))
-                        Text("• ${ponto.texto}")
+                    val temObservacao = documento.observacao.isNotBlank()
+                    if (documento.status == StatusDocumento.CORRIGIDO) {
                         Text(
-                            "Fonte: ${ponto.fonte}",
+                            if (temObservacao) "O médico corrigiu este resumo. Leia a observação."
+                            else "O médico corrigiu este resumo.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                }
 
-                if (temObservacao) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("Observação do médico: ${documento.observacao}")
+                    if (documento.resumo.isEmpty()) {
+                        Text("Resumo ainda não disponível.")
+                    } else {
+                        documento.resumo.forEach { ponto ->
+                            Spacer(Modifier.height(8.dp))
+                            Text("• ${ponto.texto}")
+                            Text(
+                                "Fonte: ${ponto.fonte}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = CinzaTexto
+                            )
+                        }
+                    }
+
+                    if (temObservacao) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Observação do médico: ${documento.observacao}")
+                    }
                 }
             }
         }
