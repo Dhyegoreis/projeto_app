@@ -8,7 +8,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.data.repository.AuthRepository
+import com.goianinho.medicina.data.repository.PerfilNaoEncontradoException
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import com.google.firebase.FirebaseNetworkException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,14 +39,16 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     init {
-        // L-10: veio do cadastro? preenche o e-mail e avisa
-        ContaRecemCriada.email?.let { e ->
-            _uiState.update {
-                it.copy(email = e, mensagem = "Conta criada! Entre com seu e-mail e senha.")
-            }
-            ContaRecemCriada.email = null
-        }
         verificarSessao()
+    }
+
+    // L-10: a tela chama isto toda vez que aparece (LaunchedEffect(Unit))
+    fun conferirContaCriada() {
+        val e = ContaRecemCriada.email ?: return
+        ContaRecemCriada.email = null
+        _uiState.update {
+            it.copy(email = e, mensagem = "Conta criada! Entre com seu e-mail e senha.")
+        }
     }
 
     // RF-07 + L-04
@@ -60,7 +65,7 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
                     _uiState.update { it.copy(verificandoSessao = false, perfilLogado = u.perfil) }
                 },
                 onFailure = { e ->
-                    if (e is IllegalStateException) {
+                    if (e is PerfilNaoEncontradoException) {
                         // perfil não existe: derruba a sessão
                         repo.sair()
                         _uiState.update { it.copy(verificandoSessao = false) }
@@ -118,7 +123,7 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
         }
     }
 
-    // RF-05 + L-07: mesma mensagem sempre
+    // RF-05 + L-07: mensagem neutra, exceto quando está sem conexão
     fun esqueciSenha() {
         val s = _uiState.value
         if (s.carregando) return
@@ -127,13 +132,17 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(carregando = true, erroGeral = null) }
-            repo.recuperarSenha(s.email.trim())
+            _uiState.update { it.copy(carregando = true, erroGeral = null, mensagem = null) }
+            val erro = repo.recuperarSenha(s.email.trim()).exceptionOrNull()
+            val semRede = erro is FirebaseNetworkException || erro is TimeoutCancellationException
             _uiState.update {
-                it.copy(
-                    carregando = false,
-                    mensagem = "Se o e-mail estiver cadastrado, enviamos um link."
-                )
+                if (semRede && erro != null)
+                    it.copy(carregando = false, erroGeral = mensagemDeErro(erro))
+                else
+                    it.copy(
+                        carregando = false,
+                        mensagem = "Se o e-mail estiver cadastrado, enviamos um link."
+                    )
             }
         }
     }

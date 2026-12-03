@@ -12,6 +12,9 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
+// L-04: erro só nosso, para não confundir com o timeout (que é IllegalStateException)
+class PerfilNaoEncontradoException : Exception("Perfil não encontrado")
+
 // auth e db chegam do AppContainer (sem getInstance aqui)
 class AuthRepository(
     private val auth: FirebaseAuth,
@@ -36,7 +39,7 @@ class AuthRepository(
     private suspend fun lerUsuario(uid: String): Usuario =
         db.collection(COL_USUARIOS).document(uid).get().await()
             .toObject(Usuario::class.java)
-            ?: throw IllegalStateException("Perfil não encontrado")
+            ?: throw PerfilNaoEncontradoException()
 
     // RF-01 e RN-01. L-03: se o perfil falhar depois do signIn, derruba a sessão
     suspend fun entrar(email: String, senha: String): Result<Usuario> = comTimeout {
@@ -59,7 +62,8 @@ class AuthRepository(
         senha: String,
         perfil: String
     ): Result<Usuario> = comTimeout {
-        val user = auth.createUserWithEmailAndPassword(email, senha).await().user!!
+        val user = auth.createUserWithEmailAndPassword(email, senha).await().user
+            ?: error("Usuário sem uid")
         val usuario = Usuario(
             uid = user.uid,
             nome = nome,
