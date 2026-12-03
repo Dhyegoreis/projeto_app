@@ -93,7 +93,7 @@ object RespostasSimuladas {
         contem("próximo paciente", "proximo paciente") to { c -> if (!c.disponivel) indisponivel() else respostaProximoPaciente(c) },
         contem("pendências", "pendencias") to { c -> if (!c.disponivel) indisponivel() else respostaPendencias(c) },
         ehOi to { _ ->
-            Resposta("Olá! Posso mostrar o próximo paciente ou as pendências do dia.")
+            Resposta("Olá! Sou o seu assistente. Posso mostrar o próximo paciente ou as pendências do dia.")
         }
     )
 

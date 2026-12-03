@@ -36,8 +36,9 @@ class RespostasSimuladasTest {
     @Test fun dores_eDor() = assertTrue(gerarResposta("estou com dores", "paciente", ctx).texto.contains("urgência"))
     @Test fun oiComDor_caiEmDor() = assertTrue(gerarResposta("oi, estou com dor", "paciente", ctx).texto.contains("urgência"))
     @Test fun dor_naoDiagnostica() = with(gerarResposta("dor de cabeça", "paciente", ctx).texto) { assertTrue(contains("médico")); assertFalse(contains("você tem")) }
-    @Test fun oi_medico() = assertTrue(gerarResposta("olá", "medico", RespostasSimuladas.Contexto()).texto.contains("próximo paciente"))
-    @Test fun exame_semExame_lembraMedico() = assertTrue(gerarResposta("exame", "paciente", ctx).texto.contains("médico"))
+    @Test fun oi_medico() = with(gerarResposta("olá", "medico", RespostasSimuladas.Contexto()).texto) { assertTrue(contains("próximo paciente")); assertTrue(contains("assistente")) }
+    @Test fun exame_semExame_lembraMedico() = with(gerarResposta("exame", "paciente", ctx).texto) { assertTrue(contains("médico")); assertTrue(contains("confirma")) }
+    @Test fun saoDois_naoECumprimento() = assertFalse(gerarResposta("são dois", "paciente", ctx).texto.contains("assistente do"))
     @Test fun exame_pendente_lembraMedico() = assertTrue(gerarResposta("exame", "paciente", ctx.copy(ultimoExameNome = "Hemograma", ultimoExameStatus = StatusDocumento.AGUARDANDO_MEDICO)).texto.contains("confirma"))
     @Test fun exame_confirmado_lembraMedico() = assertTrue(gerarResposta("exame", "paciente", ctx.copy(ultimoExameNome = "Hemograma", ultimoExameStatus = StatusDocumento.CONFIRMADO)).texto.contains("confirm"))
 }
