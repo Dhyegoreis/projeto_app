@@ -46,7 +46,7 @@ fun ChatPacienteScreen() {
             Mensagem(
                 id = "boas-vindas",
                 autor = "goianinho",
-                texto = "Olá, ${state.nomeUsuario}. Sou o Goianinho, ${if (state.nomeMedico.isNotEmpty()) "assistente do Dr. ${state.nomeMedico}" else "seu assistente"}. " +
+                texto = "Olá, ${state.nomeUsuario}. Sou o Goianinho, ${if (state.nomeMedico.isNotBlank()) "assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "seu assistente"}. " +
                     "Posso marcar consultas, organizar seus exames e levar tudo pronto para ele."
             )
         )
@@ -68,7 +68,7 @@ fun ChatPacienteScreen() {
                 color = AzulNoite
             )
             Text(
-                if (state.nomeMedico.isNotEmpty()) "Assistente do Dr. ${state.nomeMedico}" else "Goianinho · seu assistente",
+                if (state.nomeMedico.isNotBlank()) "Assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "Goianinho · seu assistente",
                 style = MaterialTheme.typography.bodyMedium,
                 color = CinzaTexto
             )

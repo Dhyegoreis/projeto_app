@@ -58,7 +58,7 @@ fun ChatMedicoScreen(
                 color = Branco
             )
             Text(
-                "Seu assistente · Dr. ${state.nomeUsuario}",
+                "Seu assistente · ${nomeDoMedicoChat(state.nomeUsuario)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = VerdeClaro
             )
@@ -82,8 +82,8 @@ fun ChatMedicoScreen(
                 .background(Branco)
                 .padding(vertical = 8.dp)
         ) {
-            state.consultasHoje?.let { Contador(it, "consultas hoje", AzulNoite) }
-            state.paraRevisar?.let { Contador(it, "para revisar", AlertaTexto) }
+            Contador(state.consultasHoje, "consultas hoje", AzulNoite)
+            Contador(state.paraRevisar, "para revisar", AlertaTexto)
             Contador(state.semResposta, "sem resposta", AzulNoite)
         }
         ChatConteudo(
@@ -112,13 +112,13 @@ fun ChatMedicoScreen(
 }
 
 @Composable
-private fun RowScope.Contador(valor: Int, rotulo: String, cor: androidx.compose.ui.graphics.Color) {
+private fun RowScope.Contador(valor: Int?, rotulo: String, cor: androidx.compose.ui.graphics.Color) {
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            valor.toString(),
+            valor?.toString() ?: "–",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = cor

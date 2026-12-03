@@ -40,3 +40,11 @@ fun classificarFalha(e: Throwable): FalhaEnvio =
 // Texto devolvido vai na frente do que o usuario ja comecou a digitar; nada e apagado
 fun juntarTextoDevolvido(atual: String, devolvido: String): String =
     if (atual.isBlank()) devolvido else "$devolvido $atual"
+
+// Trocar por ui/comum/nomeDoMedico quando o Módulo 1 entrar
+fun nomeDoMedicoChat(nome: String): String {
+    val limpo = nome.trim()
+    if (limpo.isEmpty()) return "Doutor(a)"
+    val temTitulo = listOf("Dr.", "Dra.", "Dr ", "Dra ").any { limpo.startsWith(it) }
+    return if (temTitulo) limpo else "Dr. $limpo"
+}

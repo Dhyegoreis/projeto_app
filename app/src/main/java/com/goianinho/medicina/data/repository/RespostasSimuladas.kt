@@ -1,5 +1,6 @@
 package com.goianinho.medicina.data.repository
 
+import com.goianinho.medicina.ui.chat.nomeDoMedicoChat
 import com.goianinho.medicina.data.model.StatusDocumento
 
 // A "IA" simulada do Goianinho (RN-03 e RN-04): lista fixa "gatilho -> resposta".
@@ -126,9 +127,7 @@ object RespostasSimuladas {
 
     // "o Dr. X" / "do Dr. X" / "O Dr. X"; sem nome: "o seu médico" / "do seu médico" / "O seu médico"
     private fun medicoOuGenerico(nome: String, artigo: String): String {
-        val medico = if (nome.isBlank()) "seu médico" else {
-            if (nome.startsWith("Dr", ignoreCase = true)) nome else "Dr. $nome"
-        }
+        val medico = if (nome.isBlank()) "seu médico" else nomeDoMedicoChat(nome)
         return "$artigo $medico"
     }
 

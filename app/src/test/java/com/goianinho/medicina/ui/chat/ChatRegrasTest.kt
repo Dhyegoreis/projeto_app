@@ -59,4 +59,9 @@ class ChatRegrasTest {
     @Test fun devolvido_campoVazio() = assertEquals("olá", juntarTextoDevolvido("", "olá"))
     @Test fun devolvido_campoEmBranco() = assertEquals("olá", juntarTextoDevolvido("   ", "olá"))
     @Test fun devolvido_naoApagaONovo() = assertEquals("olá tudo bem?", juntarTextoDevolvido("tudo bem?", "olá"))
+
+    @Test fun nome_semTitulo() = assertEquals("Dr. Fulano", nomeDoMedicoChat("Fulano"))
+    @Test fun nome_comDr() = assertEquals("Dr. Fulano", nomeDoMedicoChat(" Dr. Fulano "))
+    @Test fun nome_comDra() = assertEquals("Dra. Ana", nomeDoMedicoChat("Dra. Ana"))
+    @Test fun nome_vazio() = assertEquals("Doutor(a)", nomeDoMedicoChat(""))
 }
