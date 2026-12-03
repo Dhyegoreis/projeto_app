@@ -1,8 +1,12 @@
 package com.goianinho.medicina.ui.chat
 
 import com.goianinho.medicina.data.model.Consulta
+import com.goianinho.medicina.data.repository.resultadoComTimeout
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -41,4 +45,18 @@ class ChatRegrasTest {
         val dez = Consulta(id = "b", dataHora = Timestamp(data(2026, 12, 3, 10, 0)))
         assertEquals("b", consultaDoMomento(listOf(nove, dez), data(2026, 12, 3, 9, 31))?.id)
     }
+
+    @Test fun timeout_ficaNaFila() = assertEquals(
+        FalhaEnvio.NA_FILA,
+        classificarFalha(runBlocking { resultadoComTimeout(ms = 10) { delay(100) } }.exceptionOrNull()!!)
+    )
+
+    @Test fun permissaoNegada_recusada() = assertEquals(
+        FalhaEnvio.RECUSADA,
+        classificarFalha(FirebaseFirestoreException("x", FirebaseFirestoreException.Code.PERMISSION_DENIED))
+    )
+
+    @Test fun devolvido_campoVazio() = assertEquals("olá", juntarTextoDevolvido("", "olá"))
+    @Test fun devolvido_campoEmBranco() = assertEquals("olá", juntarTextoDevolvido("   ", "olá"))
+    @Test fun devolvido_naoApagaONovo() = assertEquals("olá tudo bem?", juntarTextoDevolvido("tudo bem?", "olá"))
 }

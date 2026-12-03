@@ -16,6 +16,7 @@ import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.ChatRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
+import com.goianinho.medicina.ui.comum.AVISO_NA_FILA
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
@@ -288,12 +289,13 @@ class ChatViewModel(
         val base = contexto.value ?: return
         val contexto = montarContexto(estado.perfil, base)
         viewModelScope.launch {
-            chat.gravar(minha)
-                .onFailure { e ->
-                    Log.e("Goianinho", "enviar mensagem falhou", e)
-                    _uiState.update { it.copy(erro = mensagemDeErro(e)) }
-                    return@launch
-                }
+            val falha = chat.gravar(minha).exceptionOrNull()
+            if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
+                Log.e("Goianinho", "enviar mensagem falhou", falha)
+                _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
+                return@launch
+            }
+            if (falha != null) _uiState.update { it.copy(erro = AVISO_NA_FILA) }
             val r = RespostasSimuladas.gerarResposta(minha.texto, estado.perfil, contexto)
             chat.gravar(minha.copy(autor = "goianinho", texto = r.texto, fonte = r.fonte))
                 .onFailure { e ->
@@ -301,6 +303,10 @@ class ChatViewModel(
                     _uiState.update { it.copy(erro = mensagemDeErro(e)) }
                 }
         }
+    }
+
+    fun textoDevolvidoUsado() {
+        _uiState.update { it.copy(textoDevolvido = null) }
     }
 
     fun limparErro() {

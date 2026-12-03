@@ -93,6 +93,8 @@ fun ChatMedicoScreen(
                 if (chip == "Abrir revisões") onAbrirRevisao() else viewModel.enviar(chip)
             },
             onEnviar = { viewModel.enviar(it) },
+            textoDevolvido = state.textoDevolvido,
+            onTextoDevolvidoUsado = viewModel::textoDevolvidoUsado,
             onFonteClick = { onAbrirRevisao() },
             placeholder = "Peça algo ao Goianinho…",
             corEnviar = AzulNoite,

@@ -46,6 +46,8 @@ fun ChatConteudo(
     chips: List<String>,
     onChip: (String) -> Unit,
     onEnviar: (String) -> Unit,
+    textoDevolvido: String?,
+    onTextoDevolvidoUsado: () -> Unit,
     onFonteClick: ((String) -> Unit)?,
     placeholder: String,
     corEnviar: Color,
@@ -54,6 +56,14 @@ fun ChatConteudo(
 ) {
     var texto by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
+
+    // Servidor recusou a mensagem: o texto volta na frente do que o usuario ja digitou
+    LaunchedEffect(textoDevolvido) {
+        textoDevolvido?.let {
+            texto = juntarTextoDevolvido(texto, it)
+            onTextoDevolvidoUsado()
+        }
+    }
 
     // Rola para a última mensagem sempre que a lista muda
     LaunchedEffect(mensagens) {
@@ -80,7 +90,10 @@ fun ChatConteudo(
         ) {
             items(chips) { chip ->
                 SuggestionChip(
-                    onClick = { onChip(chip) },
+                    onClick = {
+                        onChip(chip)
+                        texto = ""
+                    },
                     enabled = enabled,
                     label = { Text(chip, fontWeight = FontWeight.Bold) },
                     shape = RoundedCornerShape(20.dp),

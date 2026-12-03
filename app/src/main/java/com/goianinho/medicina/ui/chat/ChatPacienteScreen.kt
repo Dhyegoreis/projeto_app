@@ -91,6 +91,8 @@ fun ChatPacienteScreen() {
             chips = listOf("Marcar consulta", "Enviar outro exame", "Tirar dúvida"),
             onChip = { viewModel.enviar(it) },
             onEnviar = { viewModel.enviar(it) },
+            textoDevolvido = state.textoDevolvido,
+            onTextoDevolvidoUsado = viewModel::textoDevolvidoUsado,
             onFonteClick = null,
             placeholder = "Fale com o Goianinho…",
             corEnviar = VerdePrincipal,
