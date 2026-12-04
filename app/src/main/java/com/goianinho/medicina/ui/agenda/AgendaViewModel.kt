@@ -218,7 +218,8 @@ class AgendaViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiStatePaciente: StateFlow<AgendaPacienteUiState> = perfilPaciente
         .flatMapLatest { perfil ->
-            when (perfil) {
+            // PA-05: o catch fica DENTRO do flatMapLatest; o fluxo externo nunca termina e "Tentar de novo" sempre refaz
+            val interno: Flow<AgendaPacienteUiState> = when (perfil) {
                 null -> flowOf(AgendaPacienteUiState.Carregando)
                 is PerfilAgenda.Erro -> flowOf(AgendaPacienteUiState.Erro(perfil.mensagem))
                 is PerfilAgenda.Pronto -> combine(
@@ -242,8 +243,15 @@ class AgendaViewModel(
                     ) as AgendaPacienteUiState
                 }
             }
+            interno.catch { e ->
+                Log.e("Goianinho", "Agenda do paciente falhou", e)
+                emit(AgendaPacienteUiState.Erro(mensagemDeErro(e)))
+            }
         }
-        .catch { e -> emit(AgendaPacienteUiState.Erro(mensagemDeErro(e))) }
+        .catch { e ->
+            Log.e("Goianinho", "Agenda do paciente falhou (rede de segurança)", e)
+            emit(AgendaPacienteUiState.Erro(mensagemDeErro(e)))
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AgendaPacienteUiState.Carregando)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -322,7 +330,10 @@ class AgendaViewModel(
             aviso = aviso
         ) as AgendaMedicoUiState
     }
-        .catch { e -> emit(AgendaMedicoUiState.Erro(mensagemDeErro(e))) }
+        .catch { e ->
+            Log.e("Goianinho", "Agenda do médico falhou", e)
+            emit(AgendaMedicoUiState.Erro(mensagemDeErro(e)))
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AgendaMedicoUiState.Carregando)
 
     fun selecionarDia(data: String) {
