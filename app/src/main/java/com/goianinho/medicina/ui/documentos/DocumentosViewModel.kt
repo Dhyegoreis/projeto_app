@@ -54,7 +54,7 @@ class DocumentosViewModel(
             }
         } else {
             viewModelScope.launch {
-                runCatching { auth.buscarUsuario(uid) }
+                auth.buscarUsuario(uid)
                     .onSuccess { usuario ->
                         pacienteId = uid
                         medicoId = usuario.medicoId
@@ -82,7 +82,7 @@ class DocumentosViewModel(
 
     private fun carregarNomeDoMedico() {
         viewModelScope.launch {
-            runCatching { auth.buscarUsuario(medicoId) }
+            auth.buscarUsuario(medicoId)
                 .onSuccess { medico -> _uiState.update { it.copy(nomeMedico = medico.nome) } }
         }
     }

@@ -56,7 +56,7 @@ class RevisaoViewModel(
             }
         } else {
             viewModelScope.launch {
-                runCatching { auth.buscarUsuario(uid) }
+                auth.buscarUsuario(uid)
                     .onSuccess { usuario ->
                         // D-11: só médico acessa a Revisão
                         if (usuario.perfil == "medico") {
@@ -106,7 +106,7 @@ class RevisaoViewModel(
     private fun buscarNomePaciente(id: String) {
         if (id.isBlank() || nomesPacientes.containsKey(id) || !nomesEmBusca.add(id)) return
         viewModelScope.launch {
-            runCatching { auth.buscarUsuario(id).nome }
+            auth.buscarUsuario(id).map { it.nome }
                 .onSuccess { nome ->
                     nomesPacientes[id] = nome
                     _uiState.update { it.copy(nomesPacientes = nomesPacientes.toMap()) }

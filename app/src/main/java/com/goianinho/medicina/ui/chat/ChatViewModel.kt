@@ -20,7 +20,6 @@ import com.goianinho.medicina.ui.comum.AVISO_VOZ
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -168,15 +167,8 @@ class ChatViewModel(
         }
     }
 
-    // Módulo 1: quando buscarUsuario devolver Result, vira auth.buscarUsuario(uid)
-    private suspend fun buscarPerfil(uid: String): Result<Usuario> =
-        try {
-            Result.success(auth.buscarUsuario(uid))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+    // Único ponto que busca perfil; o AuthRepository já devolve Result (Módulo 1)
+    private suspend fun buscarPerfil(uid: String): Result<Usuario> = auth.buscarUsuario(uid)
 
     private suspend fun coletarContextoDoPaciente(uid: String) = coroutineScope {
         launch {
