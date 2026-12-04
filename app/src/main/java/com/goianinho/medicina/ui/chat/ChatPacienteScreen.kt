@@ -3,6 +3,7 @@ package com.goianinho.medicina.ui.chat
 import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
+import com.goianinho.medicina.ui.comum.nomeDoMedico
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +54,7 @@ fun ChatPacienteScreen() {
             Mensagem(
                 id = "boas-vindas",
                 autor = "goianinho",
-                texto = "Olá, ${state.nomeUsuario}. Sou o Goianinho, ${if (state.nomeMedico.isNotBlank()) "assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "seu assistente"}. " +
+                texto = "Olá, ${state.nomeUsuario}. Sou o Goianinho, ${if (state.nomeMedico.isNotBlank()) "assistente do ${nomeDoMedico(state.nomeMedico)}" else "seu assistente"}. " +
                     "Posso marcar consultas, organizar seus exames e levar tudo pronto para ele."
             )
         )
@@ -85,7 +86,7 @@ fun ChatPacienteScreen() {
                     color = AzulNoite
                 )
                 Text(
-                    if (state.nomeMedico.isNotBlank()) "Assistente do ${nomeDoMedicoChat(state.nomeMedico)}" else "Goianinho · seu assistente",
+                    if (state.nomeMedico.isNotBlank()) "Assistente do ${nomeDoMedico(state.nomeMedico)}" else "Goianinho · seu assistente",
                     style = MaterialTheme.typography.bodyMedium,
                     color = CinzaTexto
                 )

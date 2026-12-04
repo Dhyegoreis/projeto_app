@@ -48,17 +48,6 @@ class ChatRegrasTest {
     @Test fun devolvido_campoEmBranco() = assertEquals("olá", juntarTextoDevolvido("   ", "olá"))
     @Test fun devolvido_naoApagaONovo() = assertEquals("olá tudo bem?", juntarTextoDevolvido("tudo bem?", "olá"))
 
-    @Test fun nome_semTitulo() = assertEquals("Dr. Fulano", nomeDoMedicoChat("Fulano"))
-    @Test fun nome_comDr() = assertEquals("Dr. Fulano", nomeDoMedicoChat(" Dr. Fulano "))
-    @Test fun nome_comDra() = assertEquals("Dra. Ana", nomeDoMedicoChat("Dra. Ana"))
-    @Test fun nome_vazio() = assertEquals("Doutor(a)", nomeDoMedicoChat(""))
     @Test fun hora_nula() = assertEquals("agora", horaDaBolha(null))
-    @Test fun nome_minusculo() = assertEquals("dra. ana", nomeDoMedicoChat(" dra. ana "))
-    @Test fun nome_drSemPonto() = assertEquals("Dr Fulano", nomeDoMedicoChat("Dr Fulano"))
-    @Test fun nome_draSemPonto() = assertEquals("Dra Ana", nomeDoMedicoChat("Dra Ana"))
-    @Test fun nome_maiusculo() = assertEquals("DR. X", nomeDoMedicoChat("DR. X"))
-    @Test fun nome_soEspacos() = assertEquals("Doutor(a)", nomeDoMedicoChat("   "))
-    @Test fun nome_soTitulo() = assertEquals(listOf("Doutor(a)", "Doutor(a)", "Doutor(a)", "Doutor(a)"),
-        listOf("Dr.", "Dra.", "Dr", "dra").map(::nomeDoMedicoChat))
     @Test fun hora_naoNula() = assertEquals(true, Regex("\\d{2}:\\d{2}").matches(horaDaBolha(Timestamp(Date()))))
 }

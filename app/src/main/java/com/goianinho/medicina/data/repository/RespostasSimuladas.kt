@@ -1,6 +1,6 @@
 package com.goianinho.medicina.data.repository
 
-import com.goianinho.medicina.ui.chat.nomeDoMedicoChat
+import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.data.model.StatusDocumento
 
 private typealias Gatilho = Pair<(String) -> Boolean, (RespostasSimuladas.Contexto) -> RespostasSimuladas.Resposta>
@@ -159,7 +159,7 @@ object RespostasSimuladas {
 
     // "o Dr. X" / "do Dr. X" / "O Dr. X"; sem nome: "o seu médico" / "do seu médico" / "O seu médico"
     private fun medicoOuGenerico(nome: String, artigo: String): String {
-        val medico = if (nome.isBlank()) "seu médico" else nomeDoMedicoChat(nome)
+        val medico = if (nome.isBlank()) "seu médico" else nomeDoMedico(nome)
         return "$artigo $medico"
     }
 

@@ -37,15 +37,6 @@ fun inicioDoDia(agora: Date, diasAFrente: Int): Date =
 fun juntarTextoDevolvido(atual: String, devolvido: String): String =
     if (atual.isBlank()) devolvido else "$devolvido $atual"
 
-// Trocar por ui/comum/nomeDoMedico quando o Módulo 1 entrar
-fun nomeDoMedicoChat(nome: String): String {
-    val limpo = nome.trim()
-    // So o titulo, sem nome: tratado como vazio
-    if (limpo.isEmpty() || listOf("dr", "dr.", "dra", "dra.").any { limpo.equals(it, ignoreCase = true) }) return "Doutor(a)"
-    val temTitulo = listOf("Dr.", "Dra.", "Dr ", "Dra ").any { limpo.startsWith(it, ignoreCase = true) }
-    return if (temTitulo) limpo else "Dr. $limpo"
-}
-
 // Hora da bolha; criadaEm e null enquanto o servidor ainda nao confirmou a gravacao
 fun horaDaBolha(criadaEm: Timestamp?): String =
     if (criadaEm == null) "agora" else SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(criadaEm.toDate())

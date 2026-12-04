@@ -3,6 +3,7 @@ package com.goianinho.medicina.ui.chat
 import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
+import com.goianinho.medicina.ui.comum.nomeDoMedico
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,7 +58,7 @@ fun ChatMedicoScreen(
             Mensagem(
                 id = "boas-vindas",
                 autor = "goianinho",
-                texto = "Olá, ${nomeDoMedicoChat(state.nomeUsuario)}. Sou o Goianinho. " +
+                texto = "Olá, ${nomeDoMedico(state.nomeUsuario)}. Sou o Goianinho. " +
                     "Posso mostrar o próximo paciente ou as pendências do dia."
             )
         )
@@ -89,7 +90,7 @@ fun ChatMedicoScreen(
                     color = Branco
                 )
                 Text(
-                    "Seu assistente · ${nomeDoMedicoChat(state.nomeUsuario)}",
+                    "Seu assistente · ${nomeDoMedico(state.nomeUsuario)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = VerdeClaro
                 )

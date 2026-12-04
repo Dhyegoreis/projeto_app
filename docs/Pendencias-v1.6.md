@@ -52,7 +52,7 @@ Resolver, nesta ordem: **PA-01, PA-02, PA-04, PA-05, PD-01**. Depois, os passos 
 
 | | ID | Grav. | Onde | Problema | O que fazer |
 |---|---|---|---|---|---|
-| [ ] | PC-01 | 🟡 | `data/repository/RespostasSimuladas.kt:3` | `data` importa `ui.chat.nomeDoMedicoChat` (camada invertida). | Depois do PH-02, trocar `nomeDoMedicoChat` por `ui/comum/nomeDoMedico` em todo o chat e apagar o helper local e os testes dele (ver PG-01). |
+| [x] | PC-01 | 🟡 | `data/repository/RespostasSimuladas.kt:3` | `data` importa `ui.chat.nomeDoMedicoChat` (camada invertida). | Depois do PH-02, trocar `nomeDoMedicoChat` por `ui/comum/nomeDoMedico` em todo o chat e apagar o helper local e os testes dele (ver PG-01). |
 | [x] | PC-02 | 🟡 | `ui/chat/ChatViewModel.kt` | Textos de erro escritos direto na ViewModel ("Sessão expirada. Entre novamente.", `ERRO_SEM_MEDICO`, "Perfil de usuário inválido."). O doc diz que ninguém escreve texto de erro solto. Os mesmos textos se repetem no Início e no Documentos. | Mover para constantes em `ui/comum/Mensagens.kt` e usar nos 3 módulos (combinar com o líder). |
 | [ ] | PC-03 | 🟡 | `ui/chat/doc.md` | Trechos desatualizados: (a) "Estado da base" e o comentário do Padrão 1 ainda falam em `MensagemRepository()`; (b) a §3 item 4 diz `suspend enviar(...)`, mas é `fun enviar(...): Boolean`; (c) o exemplo da §6.3 usa `items(key = { it.id })` e `enabled = !state.enviando`, mas o código usa `itemsIndexed` com chave alternativa e `podeEnviar`. | Alinhar o texto ao código. |
 | [ ] | PC-04 | 🟡 | `doc.md` de todos os módulos | O `grep` do "teste rápido" (`getInstance()`) acha `Calendar.getInstance()` e parece erro. | Trocar por `grep -rn "Firebase\.\|FirebaseFirestore.getInstance\|FirebaseAuth.getInstance"`. |
@@ -64,7 +64,7 @@ Resolver, nesta ordem: **PA-01, PA-02, PA-04, PA-05, PD-01**. Depois, os passos 
 
 | | ID | Grav. | Onde | Problema | O que fazer |
 |---|---|---|---|---|---|
-| [ ] | PG-01 | 🟡 | `ui/comum/NomeDoMedico.kt`, `ui/chat/ChatRegras.kt`, `ui/agenda/AgendaViewModel.kt`, `ui/documentos/DocumentosScreen.kt` | **Quatro regras diferentes para o "Dr."** (`nomeDoMedico`, `nomeDoMedicoChat`, `nomeDoMedicoExibicao` e `"Dr. $nome"` escrito direto). É o erro do C-06/H-04/A-09 de volta em dois módulos. | Uma regra só: corrigir `ui/comum/nomeDoMedico` (PH-02), levar os testes do `ChatRegrasTest` para ela, usar nos 4 lugares e apagar as outras (PA-04, PD-04, PC-01). |
+| [x] | PG-01 | 🟡 | `ui/comum/NomeDoMedico.kt`, `ui/chat/ChatRegras.kt`, `ui/agenda/AgendaViewModel.kt`, `ui/documentos/DocumentosScreen.kt` | **Quatro regras diferentes para o "Dr."** (`nomeDoMedico`, `nomeDoMedicoChat`, `nomeDoMedicoExibicao` e `"Dr. $nome"` escrito direto). É o erro do C-06/H-04/A-09 de volta em dois módulos. | Uma regra só: corrigir `ui/comum/nomeDoMedico` (PH-02), levar os testes do `ChatRegrasTest` para ela, usar nos 4 lugares e apagar as outras (PA-04, PD-04, PC-01). |
 | [ ] | PG-02 | 🟡 | `app/src/test` | Só o Chat e o `ui/comum` têm testes unitários. Login, Início, Documentos e Agenda não têm nenhum, nem para regras puras como `fotoParaBase64`, `horarioUiValido`, `proximosDias` e a validação de e-mail e senha. | Cada módulo cobre as suas regras puras na JVM (molde: `ChatRegrasTest`). |
 
 ## Passos do líder e testes manuais
