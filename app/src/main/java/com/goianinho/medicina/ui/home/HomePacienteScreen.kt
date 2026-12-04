@@ -201,7 +201,7 @@ fun HomePacienteScreen(
             if (!s.temMedico) {
                 Text(ERRO_SEM_MEDICO, color = CinzaTexto)
             }
-            CardProximaConsulta(s.proximaConsulta, medico, onAbrirAgenda)
+            CardProximaConsulta(s.proximaConsulta, s.proximaFalhou, medico, onAbrirAgenda)
 
             Text(
                 "ACOMPANHAMENTO",
@@ -209,7 +209,9 @@ fun HomePacienteScreen(
                 fontWeight = FontWeight.Bold,
                 color = CinzaTexto
             )
-            if (s.documentos.isEmpty()) {
+            if (s.documentosFalhou) {
+                Text("–", color = CinzaTexto)   // PH-03: falhou, não afirma "nenhum documento"
+            } else if (s.documentos.isEmpty()) {
                 Text("Você ainda não enviou documentos", color = CinzaTexto)   // RNF-05
             } else {
                 s.documentos.forEach { doc ->
@@ -245,7 +247,7 @@ private fun ChipAcao(texto: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardProximaConsulta(consulta: Consulta?, medico: String, onClick: () -> Unit) {
+private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: String, onClick: () -> Unit) {
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -257,7 +259,8 @@ private fun CardProximaConsulta(consulta: Consulta?, medico: String, onClick: ()
         if (consulta == null || data == null) {
             // RNF-05: texto da doc, com atalho para a Agenda
             Column(Modifier.padding(16.dp)) {
-                Text("Você não tem consultas marcadas", color = CinzaTexto)
+                // PH-03: falhou, não afirma "sem consultas"
+                Text(if (falhou) "–" else "Você não tem consultas marcadas", color = CinzaTexto)
                 TextButton(onClick = onClick) {
                     Text("Marcar consulta", color = VerdePrincipal, fontWeight = FontWeight.Bold)
                 }

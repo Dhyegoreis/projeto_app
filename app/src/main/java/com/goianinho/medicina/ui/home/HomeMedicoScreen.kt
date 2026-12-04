@@ -120,9 +120,9 @@ fun HomeMedicoScreen(
 
             // Contadores
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Contador(s.consultasHoje.size, "consultas hoje", Branco, AzulNoite, Modifier.weight(1f))
-                Contador(s.pendentes.size, "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f))
-                Contador(s.semResposta, "sem resposta", Branco, AzulNoite, Modifier.weight(1f))
+                Contador(textoDoContador(s.consultasHoje.size, s.consultasFalhou), "consultas hoje", Branco, AzulNoite, Modifier.weight(1f))
+                Contador(textoDoContador(s.pendentes.size, s.pendentesFalhou), "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f))
+                Contador(s.semResposta.toString(), "sem resposta", Branco, AzulNoite, Modifier.weight(1f))
             }
 
             // Próxima consulta
@@ -136,7 +136,9 @@ fun HomeMedicoScreen(
                     val data = proxima?.dataHora?.toDate()
                     if (proxima == null || data == null) {
                         Text(
-                            if (s.consultasHoje.isNotEmpty()) "Nenhuma consulta restante hoje." else "Nenhuma consulta marcada",
+                            // PH-03: lista que falhou não vira "Nenhuma consulta marcada"
+                            if (s.consultasFalhou) "–"
+                            else if (s.consultasHoje.isNotEmpty()) "Nenhuma consulta restante hoje." else "Nenhuma consulta marcada",
                             color = Branco,
                             fontWeight = FontWeight.Bold
                         )
@@ -199,7 +201,9 @@ fun HomeMedicoScreen(
                     Text("Ver todas", color = VerdePrincipal, fontWeight = FontWeight.Bold)
                 }
             }
-            if (s.pendentes.isEmpty()) {
+            if (s.pendentesFalhou) {
+                Text("–", color = CinzaTexto)   // PH-03: falhou, não afirma "nada pendente"
+            } else if (s.pendentes.isEmpty()) {
                 Text("Nada precisa de você agora", color = CinzaTexto)   // RNF-05
             } else {
                 s.pendentes.take(3).forEach { doc ->
@@ -239,7 +243,7 @@ fun HomeMedicoScreen(
 
 @Composable
 private fun Contador(
-    valor: Int,
+    valor: String,
     rotulo: String,
     fundo: Color,
     texto: Color,
@@ -253,7 +257,7 @@ private fun Contador(
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(
-                valor.toString(),
+                valor,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = texto

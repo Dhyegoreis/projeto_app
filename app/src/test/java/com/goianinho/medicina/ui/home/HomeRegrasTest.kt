@@ -11,6 +11,10 @@ import java.time.LocalDate
 import java.util.Date
 
 class HomeRegrasTest {
+    @Test fun contador_listaQueFalhouMostraTraco() = assertEquals("–", textoDoContador(0, true))
+
+    @Test fun contador_listaOkMostraNumero() = assertEquals("0", textoDoContador(0, false))
+
     @Test fun aviso_primeiroErro() = assertEquals("b",
         avisoDasListas(Carga.Pronto(1), Carga.Erro("b"), Carga.Erro("c")))
     @Test fun aviso_semErro() = assertNull(avisoDasListas(Carga.Pronto(1), Carga.Carregando))

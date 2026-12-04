@@ -56,6 +56,8 @@ sealed interface HomeUiState {
         val temMedico: Boolean,
         val proximaConsulta: Consulta?,
         val documentos: List<Documento>,
+        val proximaFalhou: Boolean,         // PH-03: lista que falhou não pode parecer vazia
+        val documentosFalhou: Boolean,
         val aviso: String?
     ) : HomeUiState
 
@@ -68,6 +70,8 @@ sealed interface HomeUiState {
         val pendentes: List<Documento>,
         val semResposta: Int,
         val nomesPacientes: Map<String, String>,
+        val consultasFalhou: Boolean,       // PH-03: lista que falhou não pode parecer vazia
+        val pendentesFalhou: Boolean,
         val aviso: String?
     ) : HomeUiState
 }
@@ -150,6 +154,8 @@ class HomeViewModel(
                 temMedico = usuario.medicoId.isNotBlank(),
                 proximaConsulta = (proxima as? Carga.Pronto)?.valor,
                 documentos = (documentos as? Carga.Pronto)?.valor.orEmpty(),
+                proximaFalhou = proxima is Carga.Erro,
+                documentosFalhou = documentos is Carga.Erro,
                 aviso = avisoDasListas(documentos, proxima)
             )
         } as HomeUiState
@@ -184,6 +190,8 @@ class HomeViewModel(
                 pendentes = (pendentes as? Carga.Pronto)?.valor.orEmpty(),
                 semResposta = RespostasSimuladas.PACIENTES_SEM_RESPOSTA,
                 nomesPacientes = nomes,
+                consultasFalhou = consultas is Carga.Erro,
+                pendentesFalhou = pendentes is Carga.Erro,
                 aviso = avisoDasListas(pendentes, consultas)
             )
         } as HomeUiState

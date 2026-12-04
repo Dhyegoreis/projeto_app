@@ -16,6 +16,9 @@ import java.util.Locale
 internal fun avisoDasListas(vararg cargas: Carga<*>): String? =
     cargas.firstNotNullOfOrNull { (it as? Carga.Erro)?.mensagem }
 
+// PH-03: lista que falhou mostra "–", nunca "0" (não afirmar "sem pendência" quando a busca falhou).
+internal fun textoDoContador(valor: Int, falhou: Boolean): String = if (falhou) "–" else valor.toString()
+
 // O painel só sai de "carregando" quando todas as listas do perfil chegaram (H-02).
 internal fun algumaCarregando(vararg cargas: Carga<*>): Boolean = cargas.any { it is Carga.Carregando }
 
