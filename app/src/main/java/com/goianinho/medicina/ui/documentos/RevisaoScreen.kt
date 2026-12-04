@@ -89,7 +89,7 @@ fun RevisaoScreen() {
                         Spacer(Modifier.height(8.dp))
                         AvisoErro(it)
 
-                        if (state.erroNaLista) {
+                        if (state.podeTentarDeNovo) {
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = viewModel::tentarDeNovo) {
                                 Text("Tentar de novo")

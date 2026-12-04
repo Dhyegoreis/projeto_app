@@ -118,7 +118,7 @@ fun DocumentosScreen() {
                         Spacer(Modifier.height(8.dp))
                         AvisoErro(bloqueio)
 
-                        if (state.erroNaLista) {
+                        if (state.podeTentarDeNovo) {
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = viewModel::tentarDeNovo) {
                                 Text("Tentar de novo")

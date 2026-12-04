@@ -36,7 +36,7 @@ data class DocumentosUiState(
     val mensagem: String? = null,       // aviso passageiro de sucesso (vira Snackbar)
     val bloqueio: String? = null,       // permanente: sessão, perfil, sem médico, erro de lista
     val erro: String? = null,           // passageiro: falha de uma ação do usuário
-    val erroNaLista: Boolean = false
+    val podeTentarDeNovo: Boolean = false   // PD-03: perfil ou lista falharam; mostra o botão
 )
 
 class DocumentosViewModel(
@@ -52,36 +52,38 @@ class DocumentosViewModel(
     private var jobLista: Job? = null
 
     init {
+        iniciar()
+    }
+
+    // Fluxo inteiro: sessão -> perfil -> checagens -> lista. O "tentar de novo" repete tudo.
+    private fun iniciar() {
+        jobLista?.cancel()
+        pacienteId = ""
+        medicoId = ""
+        _uiState.update { it.copy(bloqueio = null, podeTentarDeNovo = false, carregando = true) }
         val uid = auth.usuarioLogadoUid
         if (uid == null) {
             _uiState.update {
                 it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
             }
-        } else {
-            viewModelScope.launch {
-                auth.buscarUsuario(uid)
-                    .onSuccess { usuario ->
-                        pacienteId = uid
-                        medicoId = usuario.medicoId
-                        if (medicoId.isBlank()) {
-                            _uiState.update {
-                                it.copy(
-                                    carregando = false,
-                                    bloqueio = ERRO_SEM_MEDICO
-                                )
-                            }
-                        } else {
-                            carregarNomeDoMedico()
-                        }
-                        carregar()
-                    }
-                    .onFailure { e ->
-                        Log.e("Goianinho", "buscarUsuario falhou", e)
-                        _uiState.update {
-                            it.copy(carregando = false, bloqueio = mensagemDeErro(e))
-                        }
-                    }
+            return
+        }
+        jobLista = viewModelScope.launch {
+            val usuario = auth.buscarUsuario(uid).getOrElse { e ->
+                Log.e("Goianinho", "buscarUsuario falhou", e)
+                _uiState.update {
+                    it.copy(carregando = false, bloqueio = mensagemDeErro(e), podeTentarDeNovo = true)
+                }
+                return@launch
             }
+            pacienteId = uid
+            medicoId = usuario.medicoId
+            if (medicoId.isBlank()) {
+                _uiState.update { it.copy(carregando = false, bloqueio = ERRO_SEM_MEDICO) }
+            } else {
+                carregarNomeDoMedico()
+            }
+            carregar()
         }
     }
 
@@ -92,25 +94,21 @@ class DocumentosViewModel(
         }
     }
 
-    private fun carregar() {
-        jobLista = viewModelScope.launch {
-            repository.ouvirDoPaciente(pacienteId)
-                .catch { e ->
-                    Log.e("Goianinho", "ouvirDoPaciente falhou", e)
-                    _uiState.update {
-                        it.copy(carregando = false, bloqueio = mensagemDeErro(e), erroNaLista = true)
-                    }
+    private suspend fun carregar() {
+        repository.ouvirDoPaciente(pacienteId)
+            .catch { e ->
+                Log.e("Goianinho", "ouvirDoPaciente falhou", e)
+                _uiState.update {
+                    it.copy(carregando = false, bloqueio = mensagemDeErro(e), podeTentarDeNovo = true)
                 }
-                .collect { documentos ->
-                    _uiState.update { it.copy(documentos = documentos, carregando = false) }
-                }
-        }
+            }
+            .collect { documentos ->
+                _uiState.update { it.copy(documentos = documentos, carregando = false) }
+            }
     }
 
     fun tentarDeNovo() {
-        jobLista?.cancel()
-        _uiState.update { it.copy(bloqueio = null, erroNaLista = false, carregando = true) }
-        carregar()
+        iniciar()
     }
 
     fun registrarDocumento(nome: String, tipo: String, base64: String = "") {

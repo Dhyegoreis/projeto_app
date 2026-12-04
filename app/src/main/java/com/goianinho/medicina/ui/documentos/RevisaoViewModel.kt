@@ -29,7 +29,7 @@ data class RevisaoUiState(
     val mensagem: String? = null,                        // aviso de sucesso (vira Snackbar)
     val bloqueio: String? = null,                        // permanente: sessão, perfil, erro de lista
     val erro: String? = null,                            // passageiro: falha ao confirmar/corrigir
-    val erroNaLista: Boolean = false
+    val podeTentarDeNovo: Boolean = false                // PD-03: perfil ou lista falharam; mostra o botão
 )
 
 class RevisaoViewModel(
@@ -50,58 +50,55 @@ class RevisaoViewModel(
     private var jobLista: Job? = null
 
     init {
+        iniciar()
+    }
+
+    // Fluxo inteiro: sessão -> perfil -> checagem de médico -> lista. O "tentar de novo" repete tudo.
+    private fun iniciar() {
+        jobLista?.cancel()
+        _uiState.update { it.copy(bloqueio = null, podeTentarDeNovo = false, carregando = true) }
         val uid = medicoId
         if (uid == null) {
             _uiState.update {
                 it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
             }
-        } else {
-            viewModelScope.launch {
-                auth.buscarUsuario(uid)
-                    .onSuccess { usuario ->
-                        // D-11: só médico acessa a Revisão
-                        if (usuario.perfil == "medico") {
-                            carregar(uid)
-                        } else {
-                            _uiState.update {
-                                it.copy(
-                                    carregando = false,
-                                    bloqueio = "Esta tela é só para médicos."
-                                )
-                            }
-                        }
-                    }
-                    .onFailure { e ->
-                        Log.e("Goianinho", "Revisão: buscarUsuario falhou", e)
-                        _uiState.update {
-                            it.copy(carregando = false, bloqueio = mensagemDeErro(e))
-                        }
-                    }
+            return
+        }
+        jobLista = viewModelScope.launch {
+            val usuario = auth.buscarUsuario(uid).getOrElse { e ->
+                Log.e("Goianinho", "Revisão: buscarUsuario falhou", e)
+                _uiState.update {
+                    it.copy(carregando = false, bloqueio = mensagemDeErro(e), podeTentarDeNovo = true)
+                }
+                return@launch
             }
+            // D-11: só médico acessa a Revisão
+            if (usuario.perfil != "medico") {
+                _uiState.update {
+                    it.copy(carregando = false, bloqueio = "Esta tela é só para médicos.")
+                }
+                return@launch
+            }
+            carregar(uid)
         }
     }
 
-    private fun carregar(medicoId: String) {
-        jobLista = viewModelScope.launch {
-            repository.ouvirPendentes(medicoId)
-                .catch { e ->
-                    Log.e("Goianinho", "ouvirPendentes falhou", e)
-                    _uiState.update {
-                        it.copy(carregando = false, bloqueio = mensagemDeErro(e), erroNaLista = true)
-                    }
+    private suspend fun carregar(medicoId: String) {
+        repository.ouvirPendentes(medicoId)
+            .catch { e ->
+                Log.e("Goianinho", "ouvirPendentes falhou", e)
+                _uiState.update {
+                    it.copy(carregando = false, bloqueio = mensagemDeErro(e), podeTentarDeNovo = true)
                 }
-                .collect { documentos ->
-                    _uiState.update { it.copy(documentos = documentos, carregando = false) }
-                    documentos.forEach { buscarNomePaciente(it.pacienteId) }
-                }
-        }
+            }
+            .collect { documentos ->
+                _uiState.update { it.copy(documentos = documentos, carregando = false) }
+                documentos.forEach { buscarNomePaciente(it.pacienteId) }
+            }
     }
 
     fun tentarDeNovo() {
-        val medico = medicoId ?: return
-        jobLista?.cancel()
-        _uiState.update { it.copy(bloqueio = null, erroNaLista = false, carregando = true) }
-        carregar(medico)
+        iniciar()
     }
 
     private fun buscarNomePaciente(id: String) {
