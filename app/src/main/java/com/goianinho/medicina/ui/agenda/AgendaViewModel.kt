@@ -402,37 +402,14 @@ private sealed interface ResultadoProxima {
     data class Sucesso(val consulta: ProximaConsultaUi?) : ResultadoProxima
 }
 
-private val NOMES_DIA_SEMANA = mapOf(
-    Calendar.SUNDAY to "Dom", Calendar.MONDAY to "Seg", Calendar.TUESDAY to "Ter",
-    Calendar.WEDNESDAY to "Qua", Calendar.THURSDAY to "Qui", Calendar.FRIDAY to "Sex",
-    Calendar.SATURDAY to "Sáb"
-)
-
 private val NOMES_DIA_SEMANA_COMPLETO = mapOf(
     Calendar.SUNDAY to "Domingo", Calendar.MONDAY to "Segunda", Calendar.TUESDAY to "Terça",
     Calendar.WEDNESDAY to "Quarta", Calendar.THURSDAY to "Quinta", Calendar.FRIDAY to "Sexta",
     Calendar.SATURDAY to "Sábado"
 )
 
-private val FORMATO_DATA = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 private val FORMATO_DIA_MES_BARRA = SimpleDateFormat("dd/MM", Locale.getDefault())
-private val FORMATO_DIA_MES = SimpleDateFormat("dd", Locale.getDefault())
 private val FORMATO_HORA = SimpleDateFormat("HH:mm", Locale.getDefault())
-private val FORMATO_DATA_HORA = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-
-private fun proximosDias(quantidade: Int): List<DiaAgenda> {
-    val calendario = Calendar.getInstance()
-    return (0 until quantidade).map { offset ->
-        calendario.time = Date()
-        calendario.add(Calendar.DAY_OF_YEAR, offset)
-        val data = calendario.time
-        DiaAgenda(
-            data = FORMATO_DATA.format(data),
-            diaSemana = NOMES_DIA_SEMANA[calendario.get(Calendar.DAY_OF_WEEK)].orEmpty(),
-            diaMes = FORMATO_DIA_MES.format(data)
-        )
-    }
-}
 
 private fun rotuloDoDia(diaKey: String): String =
     runCatching { FORMATO_DATA.parse(diaKey) }.getOrNull()?.let { data ->
@@ -451,33 +428,3 @@ private fun formatarDiaSemanaEData(data: Date): String {
 }
 
 private fun formatarHora(data: Date): String = FORMATO_HORA.format(data)
-
-private fun intervaloDoDia(diaKey: String): Pair<Timestamp, Timestamp> {
-    val base = runCatching { FORMATO_DATA.parse(diaKey) }.getOrNull() ?: Date()
-    val inicio = Calendar.getInstance().apply {
-        time = base
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-    }
-    val fim = (inicio.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
-    return Timestamp(inicio.time) to Timestamp(fim.time)
-}
-
-// A-02: hora cadastrada à mão com formato inválido não derruba o app — só é ignorada
-private fun horarioUiValido(h: Horario): HorarioUi? {
-    val instante = runCatching { FORMATO_DATA_HORA.parse("${h.data} ${h.hora}") }.getOrNull()
-    if (instante == null) {
-        Log.e("Goianinho", "Horario com data/hora inválida ignorado: ${h.data} ${h.hora}")
-        return null
-    }
-    return HorarioUi(id = h.id, hora = h.hora, data = h.data, instante = instante)
-}
-
-// RN-14: horário de hoje que já passou não aparece na grade
-private fun horarioAindaValeAPena(h: HorarioUi, diaConsultado: String): Boolean {
-    if (diaConsultado != FORMATO_DATA.format(Date())) return true
-    return h.instante.after(Date())
-}
-
-// A-10: plural correto
-fun rotuloDeConsultas(quantidade: Int): String =
-    if (quantidade == 1) "1 consulta" else "$quantidade consultas"
