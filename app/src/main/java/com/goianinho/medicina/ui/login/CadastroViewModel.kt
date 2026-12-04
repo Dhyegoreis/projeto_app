@@ -45,11 +45,10 @@ class CadastroViewModel(private val repo: AuthRepository) : ViewModel() {
     fun criarConta() {
         val s = _uiState.value
         if (s.carregando) return
-        val erroNome = if (s.nome.isBlank()) "Digite seu nome." else null
+        val erroNome = erroNome(s.nome)
         val erroEmail = if (!Patterns.EMAIL_ADDRESS.matcher(s.email.trim()).matches())
             "Digite um e-mail válido." else null
-        val erroSenha = if (s.senha.length < 6)
-            "A senha precisa ter pelo menos 6 caracteres." else null
+        val erroSenha = erroSenha(s.senha)
         if (erroNome != null || erroEmail != null || erroSenha != null) {
             _uiState.update {
                 it.copy(erroNome = erroNome, erroEmail = erroEmail, erroSenha = erroSenha)
