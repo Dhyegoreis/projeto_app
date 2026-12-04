@@ -35,7 +35,7 @@ Resolver, nesta ordem: **PA-01, PA-02, PA-04, PA-05, PD-01**. Depois, os passos 
 | | ID | Grav. | Onde | Problema | O que fazer |
 |---|---|---|---|---|---|
 | [x] | PL-01 | 🟡 | `ui/login/LoginScreen.kt:62-69` | O aviso "Sua conta é de médico/paciente" segura a navegação durante todo o Snackbar curto (~4 s), com os botões habilitados. Um novo toque em Entrar repete o login. | Manter `carregando = true` até navegar, ou levar o aviso para o Início (Snackbar lá). |
-| [ ] | PL-02 | 🟡 | `ui/login/ContaRecemcriada.kt` | O nome do arquivo não bate com o objeto `ContaRecemCriada`. É um estado global mutável fora da ViewModel e se perde se o processo for encerrado. | Renomear o arquivo. Se der, passar o e-mail pelo `savedStateHandle` da navegação. |
+| [x] | PL-02 | 🟡 | `ui/login/ContaRecemcriada.kt` | O nome do arquivo não bate com o objeto `ContaRecemCriada`. É um estado global mutável fora da ViewModel e se perde se o processo for encerrado. | Renomear o arquivo. Se der, passar o e-mail pelo `savedStateHandle` da navegação. |
 
 ## Módulo 3 · Documentos
 
