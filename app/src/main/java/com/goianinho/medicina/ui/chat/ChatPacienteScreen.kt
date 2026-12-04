@@ -20,7 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +36,7 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 @Composable
 fun ChatPacienteScreen() {
     val viewModel: ChatViewModel = viewModel(factory = ChatViewModel.Factory)
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()   // L-12
 
     if (state.carregando) {
         TelaCarregando()
