@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -33,6 +34,8 @@ import com.goianinho.medicina.ui.theme.AzulNoite
 import com.goianinho.medicina.ui.theme.BordaCard
 import com.goianinho.medicina.ui.theme.Branco
 import com.goianinho.medicina.ui.theme.CinzaTexto
+import com.goianinho.medicina.ui.theme.VerdeClaro
+import com.goianinho.medicina.ui.theme.VerdeEscuro
 import com.goianinho.medicina.ui.theme.VerdePrincipal
 
 /** Card branco com borda 1 dp [BordaCard]. Raio 18 (conteúdo) ou 16 (linha de lista). */
@@ -127,5 +130,21 @@ fun RotuloSecao(texto: String, acao: String? = null, onAcao: (() -> Unit)? = nul
                 contentAlignment = Alignment.CenterEnd
             ) { Text(acao, style = estilo, color = VerdePrincipal) }
         }
+    }
+}
+
+/** Caixa de data da próxima consulta: 52 dp de largura, dia da semana 12/600 e número 20/700, [VerdeClaro]/[VerdeEscuro]. */
+@Composable
+fun CaixaData(diaSemana: String, dia: String) {
+    Column(
+        modifier = Modifier
+            .width(52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(VerdeClaro)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(diaSemana, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = VerdeEscuro)
+        Text(dia, style = MaterialTheme.typography.titleLarge, color = VerdeEscuro)
     }
 }

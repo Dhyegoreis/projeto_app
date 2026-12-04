@@ -15,20 +15,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,21 +47,36 @@ import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.nomeDoMedico
+import com.goianinho.medicina.ui.comum.visual.AvatarGoianinho
+import com.goianinho.medicina.ui.comum.visual.CabecalhoTela
+import com.goianinho.medicina.ui.comum.visual.CaixaData
+import com.goianinho.medicina.ui.comum.visual.CaixaIcone
+import com.goianinho.medicina.ui.comum.visual.CardBase
+import com.goianinho.medicina.ui.comum.visual.CardDestaque
+import com.goianinho.medicina.ui.comum.visual.ChipSobreVerde
+import com.goianinho.medicina.ui.comum.visual.Destaque
+import com.goianinho.medicina.ui.comum.visual.EstiloAvatar
+import com.goianinho.medicina.ui.comum.visual.LinhaLista
+import com.goianinho.medicina.ui.comum.visual.RotuloSecao
+import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
 import com.goianinho.medicina.ui.theme.AlertaFundo
 import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.AzulNoite
 import com.goianinho.medicina.ui.theme.Branco
-import com.goianinho.medicina.ui.theme.CinzaBorda
 import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.FundoApp
-import com.goianinho.medicina.ui.theme.VerdeClaro
+import com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme
+import com.goianinho.medicina.ui.theme.NeutroFundo
+import com.goianinho.medicina.ui.theme.TextoSobreVerde
 import com.goianinho.medicina.ui.theme.VerdeEscuro
+import com.goianinho.medicina.ui.theme.VerdeHalo
 import com.goianinho.medicina.ui.theme.VerdePrincipal
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomePacienteScreen(
     onAbrirChat: () -> Unit,
@@ -83,9 +96,7 @@ fun HomePacienteScreen(
             ErroDoInicio(
                 mensagem = st.mensagem,
                 onTentarDeNovo = viewModel::recarregar,
-                onSair = {
-                    onSair()
-                }
+                onSair = onSair
             )
             return
         }
@@ -95,6 +106,31 @@ fun HomePacienteScreen(
         }
     }
 
+    HomePacienteConteudo(
+        s = s,
+        snackbar = snackbar,
+        onAbrirChat = onAbrirChat,
+        onAbrirAgenda = onAbrirAgenda,
+        onAbrirDocumentos = onAbrirDocumentos,
+        onVoz = { scope.launch { snackbar.showSnackbar(AVISO_VOZ) } },   // RNF-01
+        onTentarDeNovo = viewModel::recarregar,
+        onSair = onSair
+    )
+}
+
+/** Conteúdo do Início do paciente sem ViewModel (usado também pelo @Preview e pelas capturas). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun HomePacienteConteudo(
+    s: HomeUiState.Paciente,
+    snackbar: SnackbarHostState,
+    onAbrirChat: () -> Unit,
+    onAbrirAgenda: () -> Unit,
+    onAbrirDocumentos: () -> Unit,
+    onVoz: () -> Unit,
+    onTentarDeNovo: () -> Unit,
+    onSair: () -> Unit
+) {
     val medico = s.nomeMedico
     val textoAssistente = if (medico.isNotEmpty()) "Goianinho · assistente de ${nomeDoMedico(medico)}"   // H-04
     else "Goianinho · seu assistente"
@@ -108,201 +144,143 @@ fun HomePacienteScreen(
                 .widthIn(max = 600.dp)                      // RNF-04
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.dataHoje, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
-                    Text(
-                        "Olá, ${s.nome}",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AzulNoite
-                    )
-                }
-                TextButton(onClick = {
-                    onSair()
-                }) { Text("Sair", color = VerdePrincipal) }
-            }
+            CabecalhoTela(titulo = "Olá, ${s.nome}", linhaAcima = s.dataHoje, onSair = onSair)
 
             // PH-03: falha de UMA lista; "Tentar de novo" refaz tudo e o resto do painel continua visível
-            s.aviso?.let {
-                AvisoErro(it)
-                TextButton(onClick = viewModel::recarregar) { Text("Tentar de novo") }
-            }
+            s.aviso?.let { AvisoErro(it, onTentarDeNovo = onTentarDeNovo) }
 
             // Card do Goianinho
-            Card(
-                onClick = onAbrirChat,
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = VerdePrincipal),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Em que posso ajudar hoje?",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Branco
-                    )
-                    Text(
-                        textoAssistente,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Branco
-                    )
-                    Surface(
-                        onClick = onAbrirChat,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Branco
-                    ) {
-                        Row(
-                            Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+            CardDestaque(Destaque.Verde) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(Modifier.padding(4.dp)) { AvatarGoianinho(44.dp, EstiloAvatar.SobreVerde) }
+                    Column(Modifier.weight(1f)) {
+                        Text("Em que posso ajudar hoje?", style = MaterialTheme.typography.titleSmall, color = Branco)
+                        Text(textoAssistente, style = MaterialTheme.typography.bodySmall, color = TextoSobreVerde)
+                    }
+                }
+                Box(
+                    Modifier
+                        .padding(top = 14.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .background(Branco, RoundedCornerShape(24.dp))
+                        .clickable(onClick = onAbrirChat)
+                        .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Fale ou escreva para o Goianinho…",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = CinzaTexto,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        // RNF-01: botão de voz mostra o aviso "em breve"; alvo de toque de 48 dp, visual de 36
+                        Box(
+                            Modifier.size(48.dp).clickable(onClick = onVoz),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "Escreva para o Goianinho…",
-                                modifier = Modifier.weight(1f),
-                                color = CinzaTexto
-                            )
-                            // RNF-01: botão de voz mostra o aviso "em breve"
                             Box(
-                                Modifier
-                                    .size(48.dp)
-                                    .background(VerdePrincipal, CircleShape)
-                                    .clickable {
-                                        scope.launch { snackbar.showSnackbar(AVISO_VOZ) }
-                                    },
+                                Modifier.size(36.dp).background(VerdePrincipal, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painterResource(R.drawable.ic_chat),
+                                    painterResource(R.drawable.ic_mic),
                                     contentDescription = "Falar com o Goianinho",
-                                    tint = Branco
+                                    tint = Branco,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
-                    // H-06: FlowRow quebra linha com fonte grande
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ChipAcao("Marcar consulta", onAbrirAgenda)
-                        ChipAcao("Enviar exame", onAbrirDocumentos)
-                        ChipAcao("Tirar dúvida", onAbrirChat)
-                    }
+                }
+                // H-06: FlowRow quebra linha com fonte grande
+                FlowRow(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    ChipSobreVerde("Marcar consulta", onAbrirAgenda)
+                    ChipSobreVerde("Enviar exame", onAbrirDocumentos)
+                    ChipSobreVerde("Tirar dúvida", onAbrirChat)
                 }
             }
 
             if (!s.temMedico) {
-                Text(ERRO_SEM_MEDICO, color = CinzaTexto)
+                Text(ERRO_SEM_MEDICO, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
             }
             CardProximaConsulta(s.proximaConsulta, s.proximaFalhou, medico, onAbrirAgenda)
 
-            Text(
-                "ACOMPANHAMENTO",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = CinzaTexto
-            )
+            RotuloSecao("Acompanhamento")
             if (s.documentosFalhou) {
                 Text("–", color = CinzaTexto)   // PH-03: falhou, não afirma "nenhum documento"
             } else if (s.documentos.isEmpty()) {
-                Text("Você ainda não enviou documentos", color = CinzaTexto)   // RNF-05
+                Text("Você ainda não enviou documentos", style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)   // RNF-05
             } else {
-                s.documentos.forEach { doc ->
-                    ItemDocumento(doc, onAbrirDocumentos)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    s.documentos.forEach { doc -> ItemDocumento(doc, onAbrirDocumentos) }
                 }
             }
         }
 
         SnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            snackbar = { SnackbarGoianinho(it) }
         )
     }
 }
 
 @Composable
-private fun ChipAcao(texto: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),   // área de toque mínima
-        shape = RoundedCornerShape(20.dp),
-        color = VerdePrincipal,
-        border = BorderStroke(1.dp, Branco)
-    ) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: String, onClick: () -> Unit) {
+    val data = consulta?.dataHora?.toDate()
+    if (consulta == null || data == null) {
+        // RNF-05: texto da doc, com atalho para a Agenda
+        CardBase(Modifier.fillMaxWidth(), onClick = onClick) {
+            // PH-03: falhou, não afirma "sem consultas"
+            Text(if (falhou) "–" else "Você não tem consultas marcadas", style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
             Text(
-                texto,
-                color = Branco,
-                fontWeight = FontWeight.Bold
+                "Marcar consulta",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = VerdePrincipal,
+                modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)
             )
         }
-    }
-}
-
-@Composable
-private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: String, onClick: () -> Unit) {
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = Branco),
-        border = BorderStroke(1.dp, CinzaBorda),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        val data = consulta?.dataHora?.toDate()
-        if (consulta == null || data == null) {
-            // RNF-05: texto da doc, com atalho para a Agenda
-            Column(Modifier.padding(16.dp)) {
-                // PH-03: falhou, não afirma "sem consultas"
-                Text(if (falhou) "–" else "Você não tem consultas marcadas", color = CinzaTexto)
-                TextButton(onClick = onClick) {
-                    Text("Marcar consulta", color = VerdePrincipal, fontWeight = FontWeight.Bold)
-                }
-            }
-        } else {
-            val locale = Locale("pt", "BR")
-            val diaSemana = SimpleDateFormat("EEE", locale).format(data)
-                .trimEnd('.').replaceFirstChar { it.titlecase(locale) }
+    } else {
+        val locale = Locale("pt", "BR")
+        val diaSemana = SimpleDateFormat("EEE", locale).format(data)
+            .trimEnd('.').replaceFirstChar { it.titlecase(locale) }
+        CardBase(Modifier.fillMaxWidth(), onClick = onClick) {
             Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    Modifier.background(VerdeClaro, RoundedCornerShape(12.dp)).padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(diaSemana, color = VerdeEscuro, fontWeight = FontWeight.Bold)
-                    Text(
-                        SimpleDateFormat("dd", locale).format(data),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeEscuro
-                    )
-                }
+                CaixaData(diaSemana, SimpleDateFormat("dd", locale).format(data))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "PRÓXIMA CONSULTA",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = CinzaTexto
-                    )
+                    Text("PRÓXIMA CONSULTA", style = MaterialTheme.typography.labelSmall, color = CinzaTexto)
                     Text(
                         if (medico.isNotEmpty()) nomeDoMedico(medico) else "Seu médico",   // H-04
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall,
                         color = AzulNoite
                     )
                     Text(
                         "Teleconsulta · ${SimpleDateFormat("HH:mm", locale).format(data)}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = CinzaTexto
                     )
                 }
-                Text("Ver", color = VerdePrincipal, fontWeight = FontWeight.Bold)
+                Text(
+                    "Ver",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = VerdePrincipal
+                )
             }
         }
     }
@@ -310,42 +288,17 @@ private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: St
 
 @Composable
 private fun ItemDocumento(doc: Documento, onClick: () -> Unit) {
-    val pendente = doc.status == StatusDocumento.AGUARDANDO_MEDICO
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = Branco),
-        border = BorderStroke(1.dp, CinzaBorda),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Row(
-            Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .background(if (pendente) AlertaFundo else VerdeClaro, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(if (pendente) R.drawable.ic_documento else R.drawable.ic_revisao),
-                    contentDescription = null,
-                    tint = if (pendente) AlertaTexto else VerdeEscuro
-                )
-            }
-            Column {
-                Text(
-                    doc.nome,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = AzulNoite
-                )
-                Text(rotuloDoStatus(doc.status), color = CinzaTexto)
-            }
-        }
+    val (fundo, icone, cor) = when (doc.status) {
+        StatusDocumento.AGUARDANDO_MEDICO -> Triple(AlertaFundo, R.drawable.ic_documento, AlertaTexto)
+        StatusDocumento.CONFIRMADO, StatusDocumento.CORRIGIDO -> Triple(VerdeHalo, R.drawable.ic_check, VerdeEscuro)
+        else -> Triple(NeutroFundo, R.drawable.ic_documento, CinzaTexto)
     }
+    LinhaLista(
+        titulo = doc.nome,
+        subtitulo = rotuloDoStatus(doc.status),
+        onClick = onClick,
+        inicio = { CaixaIcone(icone, fundo, cor) }
+    )
 }
 
 private fun rotuloDoStatus(status: String): String = when (status) {
@@ -355,3 +308,44 @@ private fun rotuloDoStatus(status: String): String = when (status) {
     StatusDocumento.ARQUIVADO -> "Arquivado"
     else -> status
 }
+
+private fun estadoDePrototipo(nome: String, medico: String) = HomeUiState.Paciente(
+    nome = nome,
+    dataHoje = "Quarta, 23/09",
+    nomeMedico = medico,
+    temMedico = true,
+    proximaConsulta = Consulta(
+        dataHora = Timestamp(Calendar.getInstance().apply { set(2026, Calendar.SEPTEMBER, 24, 9, 30, 0) }.time)
+    ),
+    documentos = listOf(
+        Documento(nome = "Hemograma completo", status = StatusDocumento.AGUARDANDO_MEDICO),
+        Documento(nome = "Ultrassom abdominal", status = StatusDocumento.CONFIRMADO)
+    ),
+    proximaFalhou = false,
+    documentosFalhou = false,
+    aviso = null
+)
+
+@Composable
+private fun PreviewHome(s: HomeUiState.Paciente) {
+    GoianinhoMedicinaTheme {
+        HomePacienteConteudo(
+            s = s, snackbar = remember { SnackbarHostState() },
+            onAbrirChat = {}, onAbrirAgenda = {}, onAbrirDocumentos = {},
+            onVoz = {}, onTentarDeNovo = {}, onSair = {}
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+internal fun HomePacientePreview() = PreviewHome(estadoDePrototipo("Ana Souza", "Carlos Lima"))
+
+@Preview(widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+internal fun HomePacienteNomeLongoPreview() =
+    PreviewHome(estadoDePrototipo("Maria Aparecida dos Santos Figueiredo", "Carlos Lima"))
+
+@Preview(widthDp = 390, heightDp = 844, showBackground = true, fontScale = 1.3f)
+@Composable
+internal fun HomePacienteFonte13Preview() = PreviewHome(estadoDePrototipo("Ana Souza", "Carlos Lima"))
