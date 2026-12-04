@@ -23,7 +23,18 @@ private val CoresGoianinho = lightColorScheme(
     surface = Branco,
     onSurface = AzulNoite,
     onSurfaceVariant = CinzaTexto,
-    outline = CinzaBorda
+    surfaceVariant = VerdeResumo,
+    surfaceContainerLowest = Branco,
+    surfaceContainerLow = Branco,
+    surfaceContainer = Branco,
+    surfaceContainerHigh = Branco,
+    surfaceContainerHighest = Branco,
+    outline = CinzaBorda,
+    outlineVariant = BordaCard,
+    inverseSurface = AzulNoite,
+    inverseOnSurface = Branco,
+    error = AlertaTexto,
+    onError = Branco
 )
 
 // Sem modo escuro e sem cor dinâmica: o app segue sempre as cores do protótipo.
