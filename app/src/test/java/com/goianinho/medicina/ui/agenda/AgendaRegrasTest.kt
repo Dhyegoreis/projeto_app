@@ -28,4 +28,18 @@ class AgendaRegrasTest {
         PerfilAgenda.Pronto("p1", "m1"),
         avaliarPerfilPaciente("p1", Result.success(Usuario(uid = "p1", perfil = "paciente", medicoId = "m1")))
     )
+
+    @Test fun briefing() = assertEquals(
+        listOf(
+            "Resumo do paciente aguardando sua revisão.",
+            "Nenhum resumo pendente para esta consulta.",
+            "Status do resumo indisponível."
+        ),
+        listOf(true, false, null).map(::briefingDaConsulta)
+    )
+
+    @Test fun dica() = assertEquals(
+        "Confira o resumo e os documentos do paciente antes da consulta.",
+        DICA_ENGAJAMENTO
+    )
 }

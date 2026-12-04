@@ -225,7 +225,7 @@ private fun CardProximaConsulta(
                 color = Branco.copy(alpha = 0.85f)
             )
             Text(
-                nomeDoMedicoExibicao(medicoNome),
+                medicoNome,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = Branco

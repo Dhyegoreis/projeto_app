@@ -16,6 +16,7 @@ import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.Carga
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.comoCarga
+import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -195,6 +197,16 @@ class AgendaViewModel(
         val horariosResultado: ResultadoHorarios
     )
 
+    // PA-04: nome cru do médico do perfil; se falhar, "" (a tela mostra "Doutor(a)")
+    private fun nomeMedicoFlow(medicoId: String): Flow<String> = flow {
+        emit(
+            auth.buscarUsuario(medicoId).map { it.nome }.getOrElse { e ->
+                Log.e("Goianinho", "buscar o nome do médico falhou", e)
+                ""
+            }
+        )
+    }
+
     private fun estadoBasePacienteFlow(perfil: PerfilAgenda.Pronto): Flow<EstadoBasePaciente> = combine(
         proximaConsultaFlow(perfil.pacienteId), diasFlow, diaSelecionadoFlow, horariosFlow(perfil.medicoId)
     ) { proximaResultado, dias, diaSel, horariosResultado ->
@@ -208,10 +220,11 @@ class AgendaViewModel(
                 null -> flowOf(AgendaPacienteUiState.Carregando)
                 is PerfilAgenda.Erro -> flowOf(AgendaPacienteUiState.Erro(perfil.mensagem))
                 is PerfilAgenda.Pronto -> combine(
-                    estadoBasePacienteFlow(perfil), horarioSelecionadoId, estadoReserva
-                ) { base, horarioSelId, reserva ->
+                    estadoBasePacienteFlow(perfil), horarioSelecionadoId, estadoReserva,
+                    nomeMedicoFlow(perfil.medicoId)
+                ) { base, horarioSelId, reserva, nomeMedico ->
                     AgendaPacienteUiState.Sucesso(
-                        medicoNome = "[NOME DO MÉDICO]",
+                        medicoNome = nomeDoMedico(nomeMedico),
                         proximaConsulta = (base.proximaResultado as? ResultadoProxima.Sucesso)?.consulta,
                         dias = base.dias,
                         diaSelecionado = base.diaSelecionado,
@@ -246,17 +259,35 @@ class AgendaViewModel(
                 }
             }
 
-    private val pendentesFlow: Flow<Set<String>> =
+    private val pendentesFlow: Flow<Set<String>?> =
         ouvirPendentesComoFlow(documentoRepo, auth.usuarioLogadoUid.orEmpty())
-            .map { lista -> lista.map { it.pacienteId }.toSet() }
+            .map<List<Documento>, Set<String>?> { lista -> lista.map { it.pacienteId }.toSet() }
             .catch { e ->
                 Log.e("Goianinho", "ouvirPendentes falhou", e)
-                emit(emptySet())
+                emit(null)
             }
 
+    // PA-04: nomes dos pacientes com cache (mesmo molde do RevisaoViewModel)
+    private val nomesPacientes = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val nomesEmBusca = mutableSetOf<String>()
+
+    private fun buscarNomePaciente(id: String) {
+        if (id.isBlank() || nomesPacientes.value.containsKey(id) || !nomesEmBusca.add(id)) return
+        viewModelScope.launch {
+            auth.buscarUsuario(id).map { it.nome }
+                .onSuccess { nome -> nomesPacientes.update { it + (id to nome) } }
+                .onFailure { e -> Log.e("Goianinho", "Agenda: falha ao buscar o nome do paciente", e) }
+            nomesEmBusca.remove(id)
+        }
+    }
+
     val uiStateMedico: StateFlow<AgendaMedicoUiState> = combine(
-        chaveDoDiaFlow, consultasHojeFlow, pendentesFlow, tickerDeUmMinuto()
-    ) { diaKey, carga, comPendencia, _ ->
+        chaveDoDiaFlow,
+        consultasHojeFlow.onEach { carga ->
+            if (carga is Carga.Pronto) carga.valor.forEach { buscarNomePaciente(it.pacienteId) }
+        },
+        pendentesFlow, tickerDeUmMinuto(), nomesPacientes
+    ) { diaKey, carga, comPendencia, _, nomes ->
         val consultas = when (carga) {
             Carga.Carregando -> return@combine AgendaMedicoUiState.Carregando
             is Carga.Erro -> return@combine AgendaMedicoUiState.Erro(carga.mensagem)
@@ -267,9 +298,9 @@ class AgendaViewModel(
         val proximas = ordenadas.filter { it !== atual }.map { consulta ->
             ConsultaProximaUi(
                 hora = consulta.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                pacienteNome = "[PACIENTE]",
-                resumoPendente = consulta.pacienteId in comPendencia,
-                dicaEngajamento = "Dica de engajamento (texto fixo nesta fase)"
+                pacienteNome = nomes[consulta.pacienteId] ?: "Paciente",
+                resumoPendente = comPendencia?.contains(consulta.pacienteId) ?: false,
+                dicaEngajamento = DICA_ENGAJAMENTO
             )
         }
         AgendaMedicoUiState.Sucesso(
@@ -277,9 +308,9 @@ class AgendaViewModel(
             consultaAtual = atual?.let {
                 ConsultaAtualUi(
                     hora = it.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                    pacienteNome = "[PACIENTE]",
-                    resumoPendente = it.pacienteId in comPendencia,
-                    briefing = "Motivo relatado: [MOTIVO DA CONSULTA]. Aguardando confirmação do resumo."
+                    pacienteNome = nomes[it.pacienteId] ?: "Paciente",
+                    resumoPendente = comPendencia?.contains(it.pacienteId) ?: false,
+                    briefing = briefingDaConsulta(comPendencia?.contains(it.pacienteId))
                 )
             },
             proximas = proximas
@@ -446,13 +477,6 @@ private fun horarioUiValido(h: Horario): HorarioUi? {
 private fun horarioAindaValeAPena(h: HorarioUi, diaConsultado: String): Boolean {
     if (diaConsultado != FORMATO_DATA.format(Date())) return true
     return h.instante.after(Date())
-}
-
-// A-09: nunca duplica "Dr." nem deixa "Dr. " pendurado sem nome
-fun nomeDoMedicoExibicao(nome: String): String {
-    val limpo = nome.trim()
-    if (limpo.isEmpty()) return "[NOME DO MÉDICO]"
-    return if (limpo.startsWith("Dr.", ignoreCase = true)) limpo else "Dr. $limpo"
 }
 
 // A-10: plural correto

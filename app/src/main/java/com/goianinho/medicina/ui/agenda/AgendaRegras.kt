@@ -18,3 +18,12 @@ internal fun avaliarPerfilPaciente(uid: String?, usuario: Result<Usuario>?): Per
     if (perfil.medicoId.isBlank()) return PerfilAgenda.Erro(ERRO_SEM_MEDICO)
     return PerfilAgenda.Pronto(pacienteId = uid, medicoId = perfil.medicoId)
 }
+
+internal const val DICA_ENGAJAMENTO = "Confira o resumo e os documentos do paciente antes da consulta."
+
+// `resumoPendente` é nulo quando não deu para saber se há resumo a revisar.
+internal fun briefingDaConsulta(resumoPendente: Boolean?): String = when (resumoPendente) {
+    true -> "Resumo do paciente aguardando sua revisão."
+    false -> "Nenhum resumo pendente para esta consulta."
+    null -> "Status do resumo indisponível."
+}
