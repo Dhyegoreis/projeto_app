@@ -65,7 +65,7 @@ Resolver, nesta ordem: **PA-01, PA-02, PA-04, PA-05, PD-01**. Depois, os passos 
 | | ID | Grav. | Onde | Problema | O que fazer |
 |---|---|---|---|---|---|
 | [x] | PG-01 | 🟡 | `ui/comum/NomeDoMedico.kt`, `ui/chat/ChatRegras.kt`, `ui/agenda/AgendaViewModel.kt`, `ui/documentos/DocumentosScreen.kt` | **Quatro regras diferentes para o "Dr."** (`nomeDoMedico`, `nomeDoMedicoChat`, `nomeDoMedicoExibicao` e `"Dr. $nome"` escrito direto). É o erro do C-06/H-04/A-09 de volta em dois módulos. | Uma regra só: corrigir `ui/comum/nomeDoMedico` (PH-02), levar os testes do `ChatRegrasTest` para ela, usar nos 4 lugares e apagar as outras (PA-04, PD-04, PC-01). |
-| [ ] | PG-02 | 🟡 | `app/src/test` | Só o Chat e o `ui/comum` têm testes unitários. Login, Início, Documentos e Agenda não têm nenhum, nem para regras puras como `fotoParaBase64`, `horarioUiValido`, `proximosDias` e a validação de e-mail e senha. | Cada módulo cobre as suas regras puras na JVM (molde: `ChatRegrasTest`). |
+| [x] | PG-02 | 🟡 | `app/src/test` | Só o Chat e o `ui/comum` têm testes unitários. Login, Início, Documentos e Agenda não têm nenhum, nem para regras puras como `fotoParaBase64`, `horarioUiValido`, `proximosDias` e a validação de e-mail e senha. | Cada módulo cobre as suas regras puras na JVM (molde: `ChatRegrasTest`). |
 
 ## Passos do líder e testes manuais
 
