@@ -18,6 +18,9 @@ import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.AVISO_NA_FILA
 import com.goianinho.medicina.ui.comum.AVISO_VOZ
 import com.goianinho.medicina.ui.comum.consultaDoMomento
+import com.goianinho.medicina.ui.comum.ERRO_PERFIL_INVALIDO
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
+import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +45,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val ERRO_SEM_MEDICO = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta."
 
 // Estado das duas telas do Chat (paciente e médico)
 data class ChatUiState(
@@ -104,7 +106,7 @@ class ChatViewModel(
         trabalho = viewModelScope.launch {
             val logado = auth.usuarioLogadoUid
             if (logado.isNullOrBlank()) {
-                _uiState.update { it.copy(carregando = false, erroFatal = "Sessão expirada. Entre novamente.") }
+                _uiState.update { it.copy(carregando = false, erroFatal = ERRO_SESSAO_EXPIRADA) }
                 return@launch
             }
             val usuario = buscarPerfil(logado).getOrElse { e ->
@@ -124,7 +126,7 @@ class ChatViewModel(
                     medicoIdDoPaciente = usuario.medicoId
                 }
                 else -> {
-                    _uiState.update { it.copy(carregando = false, erroFatal = "Perfil de usuário inválido.") }
+                    _uiState.update { it.copy(carregando = false, erroFatal = ERRO_PERFIL_INVALIDO) }
                     return@launch
                 }
             }

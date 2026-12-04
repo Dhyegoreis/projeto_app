@@ -10,6 +10,7 @@ import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,7 @@ class RevisaoViewModel(
         val uid = medicoId
         if (uid == null) {
             _uiState.update {
-                it.copy(carregando = false, bloqueio = "Sessão expirada. Entre novamente.")
+                it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
             }
         } else {
             viewModelScope.launch {

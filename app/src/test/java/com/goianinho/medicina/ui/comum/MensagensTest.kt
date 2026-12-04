@@ -97,4 +97,10 @@ class MensagensTest {
             ERRO_FOTO_GRANDE
         )
     }
+
+    @Test fun constantesDeErro() {
+        assertEquals("Sessão expirada. Entre novamente.", ERRO_SESSAO_EXPIRADA)
+        assertEquals("Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.", ERRO_SEM_MEDICO)
+        assertEquals("Perfil de usuário inválido.", ERRO_PERFIL_INVALIDO)
+    }
 }

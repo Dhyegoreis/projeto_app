@@ -45,6 +45,7 @@ import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.StatusDocumento
 import com.goianinho.medicina.ui.comum.AVISO_VOZ
+import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.nomeDoMedico
@@ -184,7 +185,7 @@ fun HomePacienteScreen(
             }
 
             if (!state.temMedico) {
-                Text("Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.", color = CinzaTexto)
+                Text(ERRO_SEM_MEDICO, color = CinzaTexto)
             }
             CardProximaConsulta(state.proximaConsulta, medico, onAbrirAgenda)
 

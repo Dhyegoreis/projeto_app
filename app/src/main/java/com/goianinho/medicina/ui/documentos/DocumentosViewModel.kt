@@ -12,6 +12,8 @@ import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.ERRO_FOTO_GRANDE
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
+import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,7 +52,7 @@ class DocumentosViewModel(
         val uid = auth.usuarioLogadoUid
         if (uid == null) {
             _uiState.update {
-                it.copy(carregando = false, bloqueio = "Sessão expirada. Entre novamente.")
+                it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
             }
         } else {
             viewModelScope.launch {
@@ -62,7 +64,7 @@ class DocumentosViewModel(
                             _uiState.update {
                                 it.copy(
                                     carregando = false,
-                                    bloqueio = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta."
+                                    bloqueio = ERRO_SEM_MEDICO
                                 )
                             }
                         } else {
@@ -134,7 +136,7 @@ class DocumentosViewModel(
         }
         if (medicoId.isEmpty()) {
             _uiState.update {
-                it.copy(erro = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.")
+                it.copy(erro = ERRO_SEM_MEDICO)
             }
             return false
         }

@@ -14,6 +14,8 @@ import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.consultaDoMomento
+import com.goianinho.medicina.ui.comum.ERRO_PERFIL_INVALIDO
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.goianinho.medicina.ui.comum.rotuloDaConsulta
 import com.google.firebase.Timestamp
@@ -85,7 +87,7 @@ class HomeViewModel(
         val logado = auth.usuarioLogadoUid
         if (logado.isNullOrBlank()) {
             _uiState.update {
-                it.copy(carregando = false, bloqueio = "Sessão expirada. Entre novamente.")
+                it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
             }
             return
         }
@@ -99,7 +101,7 @@ class HomeViewModel(
                         "medico" -> iniciarComoMedico(logado)
                         "paciente" -> iniciarComoPaciente(logado, usuario.medicoId)
                         else -> _uiState.update {
-                            it.copy(carregando = false, bloqueio = "Perfil de usuário inválido.")
+                            it.copy(carregando = false, bloqueio = ERRO_PERFIL_INVALIDO)
                         }
                     }
                 },
