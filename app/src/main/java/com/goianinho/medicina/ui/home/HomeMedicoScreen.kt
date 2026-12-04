@@ -120,13 +120,15 @@ fun HomeMedicoScreen(
 
             // Contadores
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Contador(textoDoContador(s.consultasHoje.size, s.consultasFalhou), "consultas hoje", Branco, AzulNoite, Modifier.weight(1f))
-                Contador(textoDoContador(s.pendentes.size, s.pendentesFalhou), "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f))
-                Contador(s.semResposta.toString(), "sem resposta", Branco, AzulNoite, Modifier.weight(1f))
+                // RF-35: cada contador leva à aba correspondente
+                Contador(textoDoContador(s.consultasHoje.size, s.consultasFalhou), "consultas hoje", Branco, AzulNoite, Modifier.weight(1f), onAbrirAgenda)
+                Contador(textoDoContador(s.pendentes.size, s.pendentesFalhou), "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f), onAbrirRevisoes)
+                Contador(s.semResposta.toString(), "sem resposta", Branco, AzulNoite, Modifier.weight(1f), onAbrirChat)
             }
 
-            // Próxima consulta
+            // Próxima consulta (RF-35: o card abre a Agenda do dia)
             Card(
+                onClick = onAbrirAgenda,
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AzulNoite),
                 shape = RoundedCornerShape(20.dp)
@@ -247,9 +249,11 @@ private fun Contador(
     rotulo: String,
     fundo: Color,
     texto: Color,
-    modifier: Modifier
+    modifier: Modifier,
+    onClick: () -> Unit
 ) {
     OutlinedCard(
+        onClick = onClick,
         modifier = modifier,
         colors = CardDefaults.outlinedCardColors(containerColor = fundo),
         border = BorderStroke(1.dp, CinzaBorda),
