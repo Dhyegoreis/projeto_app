@@ -24,6 +24,7 @@ import com.goianinho.medicina.ui.comum.ERRO_PERFIL_INVALIDO
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import com.goianinho.medicina.ui.comum.tickerDeUmMinuto
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -38,7 +39,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -361,10 +361,3 @@ class ChatViewModel(
 }
 
 private val PT_BR = Locale("pt", "BR")
-
-private fun tickerDeUmMinuto(): Flow<Unit> = flow {
-    while (true) {
-        emit(Unit)
-        delay(60_000)
-    }
-}
