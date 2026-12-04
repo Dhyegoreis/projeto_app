@@ -13,9 +13,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
-class DocumentoRepository(
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
-) {
+class DocumentoRepository(private val db: FirebaseFirestore) {
 
     private val col = db.collection(COL_DOCUMENTOS)
 
