@@ -1,0 +1,131 @@
+package com.goianinho.medicina.ui.comum.visual
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.goianinho.medicina.ui.theme.AzulNoite
+import com.goianinho.medicina.ui.theme.BordaCard
+import com.goianinho.medicina.ui.theme.Branco
+import com.goianinho.medicina.ui.theme.CinzaTexto
+import com.goianinho.medicina.ui.theme.VerdePrincipal
+
+/** Card branco com borda 1 dp [BordaCard]. Raio 18 (conteúdo) ou 16 (linha de lista). */
+@Composable
+fun CardBase(
+    modifier: Modifier = Modifier,
+    raio: Dp = 18.dp,
+    padding: PaddingValues = PaddingValues(16.dp),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val forma = RoundedCornerShape(raio)
+    val conteudo: @Composable () -> Unit = { Column(Modifier.padding(padding), content = content) }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick, modifier = modifier, shape = forma, color = Branco,
+            border = BorderStroke(1.dp, BordaCard), content = conteudo
+        )
+    } else {
+        Surface(modifier = modifier, shape = forma, color = Branco, border = BorderStroke(1.dp, BordaCard), content = conteudo)
+    }
+}
+
+enum class Destaque { Verde, Escuro }
+
+/** Card de destaque: [VerdePrincipal] ou [AzulNoite], raio 20, padding 18. */
+@Composable
+fun CardDestaque(destaque: Destaque, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (destaque == Destaque.Verde) VerdePrincipal else AzulNoite)
+            .padding(18.dp),
+        content = content
+    )
+}
+
+/** Caixa de ícone 40 dp, raio 12. */
+@Composable
+fun CaixaIcone(@DrawableRes icone: Int, fundo: Color, tint: Color) {
+    Box(
+        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(fundo),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(icone), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Linha de lista: [inicio] (normalmente [CaixaIcone]), título 15/600, subtítulo 13 e [fim]. */
+@Composable
+fun LinhaLista(
+    titulo: String,
+    subtitulo: String,
+    onClick: (() -> Unit)? = null,
+    inicio: @Composable () -> Unit,
+    fim: (@Composable () -> Unit)? = null
+) {
+    CardBase(
+        modifier = Modifier.fillMaxWidth(),
+        raio = 16.dp,
+        padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            inicio()
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.labelLarge, color = AzulNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+            }
+            fim?.invoke()
+        }
+    }
+}
+
+/** Rótulo de seção: 13/700 maiúsculas [CinzaTexto] + link opcional à direita. */
+@Composable
+fun RotuloSecao(texto: String, acao: String? = null, onAcao: (() -> Unit)? = null) {
+    val estilo = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(texto.uppercase(), style = estilo, color = CinzaTexto, modifier = Modifier.weight(1f))
+        if (acao != null) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .let { if (onAcao != null) it.clickable(onClick = onAcao) else it }
+                    .padding(start = 12.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) { Text(acao, style = estilo, color = VerdePrincipal) }
+        }
+    }
+}

@@ -3,9 +3,7 @@ package com.goianinho.medicina.ui.comum
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme
+import com.goianinho.medicina.ui.theme.VerdePrincipal
 
 /** Indicador de carregamento centralizado. */
 @Composable
@@ -25,7 +25,7 @@ fun TelaCarregando(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(color = VerdePrincipal)
     }
 }
 
@@ -41,15 +41,7 @@ fun TelaErro(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            mensagem,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-            textAlign = TextAlign.Center
-        )
-        Button(onClick = onTentarDeNovo, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Tentar de novo")
-        }
+        AvisoErro(texto = mensagem, onTentarDeNovo = onTentarDeNovo)
     }
 }
 
@@ -64,7 +56,7 @@ fun EstadoVazio(texto: String, modifier: Modifier = Modifier) {
         Text(
             texto,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = CinzaTexto,
             textAlign = TextAlign.Center
         )
     }
@@ -72,13 +64,13 @@ fun EstadoVazio(texto: String, modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true)
 @Composable
-private fun TelaCarregandoPreview() {
+internal fun TelaCarregandoPreview() {
     GoianinhoMedicinaTheme { TelaCarregando() }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun TelaErroPreview() {
+internal fun TelaErroPreview() {
     GoianinhoMedicinaTheme {
         TelaErro(mensagem = "Não foi possível carregar. Verifique a conexão.", onTentarDeNovo = {})
     }
@@ -86,6 +78,6 @@ private fun TelaErroPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun EstadoVazioPreview() {
+internal fun EstadoVazioPreview() {
     GoianinhoMedicinaTheme { EstadoVazio(texto = "Nenhum item por aqui ainda.") }
 }
