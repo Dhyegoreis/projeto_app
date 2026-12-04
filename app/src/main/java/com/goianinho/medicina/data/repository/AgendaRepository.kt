@@ -11,7 +11,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
 
 /**
  * Único arquivo do Módulo 4 que fala com o Firebase.
@@ -34,20 +33,18 @@ class AgendaRepository(private val db: FirebaseFirestore) {
 
     // RF-25 e RN-08: reserva com transação — conflito lança HorarioOcupadoException
     suspend fun reservar(horario: Horario, pacienteId: String, dataHora: Timestamp): Result<Unit> =
-        runCatching {
-            withTimeout(10_000) {
-                val refHorario = db.collection(COL_HORARIOS).document(horario.id)
-                val refConsulta = db.collection(COL_CONSULTAS).document()
-                db.runTransaction { tx ->
-                    if (tx.get(refHorario).getBoolean("livre") != true) throw HorarioOcupadoException()
-                    tx.update(refHorario, "livre", false)
-                    tx.set(
-                        refConsulta,
-                        Consulta(pacienteId = pacienteId, medicoId = horario.medicoId, dataHora = dataHora)
-                    )
-                }.await()
-            }
-        }
+        resultadoComTimeout(10_000) {
+            val refHorario = db.collection(COL_HORARIOS).document(horario.id)
+            val refConsulta = db.collection(COL_CONSULTAS).document()
+            db.runTransaction { tx ->
+                if (tx.get(refHorario).getBoolean("livre") != true) throw HorarioOcupadoException()
+                tx.update(refHorario, "livre", false)
+                tx.set(
+                    refConsulta,
+                    Consulta(pacienteId = pacienteId, medicoId = horario.medicoId, dataHora = dataHora)
+                )
+            }.await()
+        }.map { }
 
     // RF-27: consultas do médico num intervalo (ex.: o dia de hoje). Status "cancelada"
     // é filtrado por quem consome (ViewModel), não aqui.
