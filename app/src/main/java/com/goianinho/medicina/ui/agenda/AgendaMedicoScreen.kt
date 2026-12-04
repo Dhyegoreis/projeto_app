@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.agenda
 
+import com.goianinho.medicina.ui.comum.visual.BotaoSair
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,6 +77,7 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 fun AgendaMedicoScreen(
     onVerResumo: () -> Unit,
     onIniciarChamada: () -> Unit,
+    onSair: () -> Unit,
     viewModel: AgendaViewModel = viewModel(factory = AgendaViewModel.Factory)
 ) {
     val uiState by viewModel.uiStateMedico.collectAsStateWithLifecycle()
@@ -86,6 +89,7 @@ fun AgendaMedicoScreen(
             estado = estado,
             onVerResumo = onVerResumo,
             onIniciarChamada = onIniciarChamada,
+            onSair = onSair,
             onTentarDeNovo = viewModel::recarregarMedico,
             onDiaClick = viewModel::selecionarDiaMedico,
             onVoltarParaHoje = viewModel::voltarParaHoje
@@ -98,11 +102,13 @@ private fun AgendaMedicoConteudo(
     estado: AgendaMedicoUiState.Sucesso,
     onVerResumo: () -> Unit,
     onIniciarChamada: () -> Unit,
+    onSair: () -> Unit,
     onTentarDeNovo: () -> Unit,
     onDiaClick: (String) -> Unit,
     onVoltarParaHoje: () -> Unit
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.align(Alignment.TopEnd).zIndex(1f)) { BotaoSair(onSair) }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),

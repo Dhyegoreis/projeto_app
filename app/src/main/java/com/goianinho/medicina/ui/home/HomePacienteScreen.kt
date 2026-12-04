@@ -84,7 +84,6 @@ fun HomePacienteScreen(
                 mensagem = st.mensagem,
                 onTentarDeNovo = viewModel::recarregar,
                 onSair = {
-                    viewModel.sair()
                     onSair()
                 }
             )
@@ -123,7 +122,6 @@ fun HomePacienteScreen(
                     )
                 }
                 TextButton(onClick = {
-                    viewModel.sair()
                     onSair()
                 }) { Text("Sair", color = VerdePrincipal) }
             }

@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.documentos
 
+import com.goianinho.medicina.ui.comum.visual.BotaoSair
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -62,7 +63,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-fun RevisaoScreen() {
+fun RevisaoScreen(onSair: () -> Unit) {
     val viewModel: RevisaoViewModel = viewModel(factory = RevisaoViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -169,6 +170,7 @@ fun RevisaoScreen() {
             )
         }
 
+        Box(Modifier.align(Alignment.TopEnd)) { BotaoSair(onSair) }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)

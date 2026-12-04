@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.R
+import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.ui.agenda.AgendaMedicoScreen
 import com.goianinho.medicina.ui.agenda.AgendaPacienteScreen
 import com.goianinho.medicina.ui.agenda.ChamadaEmBreveScreen
@@ -67,9 +70,10 @@ private fun NavHostController.irParaAba(rota: String, inicioDoPerfil: String) {
     }
 }
 
-// Sair: volta ao login e descarta os estados salvos pelas abas (saveState em irParaAba),
-// para o próximo login não restaurar ViewModels do usuário anterior
-private fun NavHostController.sairDoApp(rotasDasAbas: List<String>) {
+// Sair (único caminho, RF-37): encerra a sessão, volta ao login e descarta os estados salvos
+// pelas abas (saveState em irParaAba), para o próximo login não restaurar ViewModels do usuário anterior
+private fun NavHostController.sairDoApp(auth: AuthRepository, rotasDasAbas: List<String>) {
+    auth.sair()
     navigate(Rotas.LOGIN) { popUpTo(graph.id) { inclusive = true } }
     rotasDasAbas.forEach { clearBackStack(it) }
 }
@@ -84,6 +88,7 @@ private fun NavHostController.entrarNoPerfil(inicioDoPerfil: String) {
 @Composable
 fun AppNavigation(rotaInicial: String = Rotas.LOGIN) {
     val navController = rememberNavController()
+    val authRepository = (LocalContext.current.applicationContext as GoianinhoApp).container.authRepository
     val entradaAtual by navController.currentBackStackEntryAsState()
     val rotaAtual = entradaAtual?.destination?.route
 
@@ -128,9 +133,7 @@ fun AppNavigation(rotaInicial: String = Rotas.LOGIN) {
                     onAbrirChat = { navController.irParaAba(Rotas.CHAT_PACIENTE, Rotas.HOME_PACIENTE) },
                     onAbrirAgenda = { navController.irParaAba(Rotas.AGENDA_PACIENTE, Rotas.HOME_PACIENTE) },
                     onAbrirDocumentos = { navController.irParaAba(Rotas.DOCUMENTOS, Rotas.HOME_PACIENTE) },
-                    onSair = {
-                        navController.sairDoApp(abasPaciente.map { it.rota })
-                    }
+                    onSair = { navController.sairDoApp(authRepository, abasPaciente.map { it.rota }) }
                 )
             }
             composable(Rotas.HOME_MEDICO) {
@@ -138,33 +141,45 @@ fun AppNavigation(rotaInicial: String = Rotas.LOGIN) {
                     onAbrirChat = { navController.irParaAba(Rotas.CHAT_MEDICO, Rotas.HOME_MEDICO) },
                     onAbrirRevisoes = { navController.irParaAba(Rotas.REVISAO, Rotas.HOME_MEDICO) },
                     onAbrirAgenda = { navController.irParaAba(Rotas.AGENDA_MEDICO, Rotas.HOME_MEDICO) },
-                    onSair = {
-                        navController.sairDoApp(abasMedico.map { it.rota })
-                    },
+                    onSair = { navController.sairDoApp(authRepository, abasMedico.map { it.rota }) },
                     onIniciarChamada = { navController.navigate(Rotas.CHAMADA) }
                 )
             }
 
             // ---------- Módulo 2: Chat ----------
-            composable(Rotas.CHAT_PACIENTE) { ChatPacienteScreen() }
+            composable(Rotas.CHAT_PACIENTE) {
+                ChatPacienteScreen(onSair = { navController.sairDoApp(authRepository, abasPaciente.map { it.rota }) })
+            }
             composable(Rotas.CHAT_MEDICO) {
                 ChatMedicoScreen(
-                    onAbrirRevisao = { navController.irParaAba(Rotas.REVISAO, Rotas.HOME_MEDICO) }
+                    onAbrirRevisao = { navController.irParaAba(Rotas.REVISAO, Rotas.HOME_MEDICO) },
+                    onSair = { navController.sairDoApp(authRepository, abasMedico.map { it.rota }) }
                 )
             }
 
             // ---------- Módulo 3: Documentos ----------
-            composable(Rotas.DOCUMENTOS) { DocumentosScreen() }
-            composable(Rotas.REVISAO) { RevisaoScreen() }
+            composable(Rotas.DOCUMENTOS) {
+                DocumentosScreen(
+                    onAbrirChat = { navController.irParaAba(Rotas.CHAT_PACIENTE, Rotas.HOME_PACIENTE) },
+                    onSair = { navController.sairDoApp(authRepository, abasPaciente.map { it.rota }) }
+                )
+            }
+            composable(Rotas.REVISAO) {
+                RevisaoScreen(onSair = { navController.sairDoApp(authRepository, abasMedico.map { it.rota }) })
+            }
 
             // ---------- Módulo 4: Agenda ----------
             composable(Rotas.AGENDA_PACIENTE) {
-                AgendaPacienteScreen(onEntrarNaChamada = { navController.navigate(Rotas.CHAMADA) })
+                AgendaPacienteScreen(
+                    onEntrarNaChamada = { navController.navigate(Rotas.CHAMADA) },
+                    onSair = { navController.sairDoApp(authRepository, abasPaciente.map { it.rota }) }
+                )
             }
             composable(Rotas.AGENDA_MEDICO) {
                 AgendaMedicoScreen(
                     onVerResumo = { navController.irParaAba(Rotas.REVISAO, Rotas.HOME_MEDICO) },
-                    onIniciarChamada = { navController.navigate(Rotas.CHAMADA) }
+                    onIniciarChamada = { navController.navigate(Rotas.CHAMADA) },
+                    onSair = { navController.sairDoApp(authRepository, abasMedico.map { it.rota }) }
                 )
             }
             composable(Rotas.CHAMADA) {

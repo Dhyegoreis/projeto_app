@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.documentos
 
+import com.goianinho.medicina.ui.comum.visual.BotaoSair
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.graphics.Bitmap
@@ -56,7 +57,7 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 import com.goianinho.medicina.ui.theme.VerdeResumo
 
 @Composable
-fun DocumentosScreen() {
+fun DocumentosScreen(onAbrirChat: () -> Unit, onSair: () -> Unit) {
     val viewModel: DocumentosViewModel = viewModel(factory = DocumentosViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -191,6 +192,7 @@ fun DocumentosScreen() {
             }
         }
 
+        Box(Modifier.align(Alignment.TopEnd)) { BotaoSair(onSair) }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)

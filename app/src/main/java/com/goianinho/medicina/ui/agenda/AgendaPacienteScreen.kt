@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.agenda
 
+import com.goianinho.medicina.ui.comum.visual.BotaoSair
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,6 +56,7 @@ import com.goianinho.medicina.ui.theme.VerdePrincipal
 @Composable
 fun AgendaPacienteScreen(
     onEntrarNaChamada: () -> Unit,
+    onSair: () -> Unit,
     viewModel: AgendaViewModel = viewModel(factory = AgendaViewModel.Factory)
 ) {
     val uiState by viewModel.uiStatePaciente.collectAsStateWithLifecycle()
@@ -80,6 +83,7 @@ fun AgendaPacienteScreen(
                     estado = estado,
                     modifier = Modifier.padding(padding),
                     onEntrarNaChamada = onEntrarNaChamada,
+                    onSair = onSair,
                     onDiaClick = viewModel::selecionarDia,
                     onHorarioClick = viewModel::selecionarHorario,
                     onConfirmar = viewModel::confirmarReserva,
@@ -96,6 +100,7 @@ private fun AgendaPacienteConteudo(
     estado: AgendaPacienteUiState.Sucesso,
     modifier: Modifier = Modifier,
     onEntrarNaChamada: () -> Unit,
+    onSair: () -> Unit,
     onDiaClick: (String) -> Unit,
     onHorarioClick: (HorarioUi) -> Unit,
     onConfirmar: () -> Unit,
@@ -103,6 +108,7 @@ private fun AgendaPacienteConteudo(
     onTentarDeNovoProxima: () -> Unit
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.align(Alignment.TopEnd).zIndex(1f)) { BotaoSair(onSair) }
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)

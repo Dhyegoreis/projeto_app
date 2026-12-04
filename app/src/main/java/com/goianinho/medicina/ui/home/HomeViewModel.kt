@@ -106,7 +106,6 @@ class HomeViewModel(
 
     fun recarregar() { recarregar.update { it + 1 } }
 
-    fun sair() { auth.sair() }
 
     // PH-03: falha do perfil/sessão vira Erro (tela própria); falha de uma lista vira `aviso` dentro do painel
     private fun carregarPerfil(): Flow<HomeUiState> = flow {

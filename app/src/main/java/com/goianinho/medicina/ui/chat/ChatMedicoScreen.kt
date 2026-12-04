@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.chat
 
+import com.goianinho.medicina.ui.comum.visual.BotaoSair
 import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
@@ -38,7 +39,8 @@ import androidx.compose.foundation.layout.RowScope
 
 @Composable
 fun ChatMedicoScreen(
-    onAbrirRevisao: () -> Unit
+    onAbrirRevisao: () -> Unit,
+    onSair: () -> Unit
 ) {
     val viewModel: ChatViewModel = viewModel(factory = ChatViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()   // L-12
@@ -140,6 +142,7 @@ fun ChatMedicoScreen(
                 enabled = state.podeEnviar
             )
         }
+        Box(Modifier.align(Alignment.TopEnd)) { BotaoSair(onSair, Branco) }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).imePadding()
