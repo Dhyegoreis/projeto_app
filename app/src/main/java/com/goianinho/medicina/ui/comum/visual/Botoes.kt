@@ -85,8 +85,8 @@ fun BotaoPrimario(
 @Composable
 fun BotaoEscuro(
     texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    @DrawableRes icone: Int? = null, altura: Dp = 52.dp
-) = BotaoBase(texto, onClick, modifier, enabled, icone, altura, AzulNoite, Branco, null, FontWeight.Bold)
+    @DrawableRes icone: Int? = null, altura: Dp = 52.dp, carregando: Boolean = false
+) = BotaoBase(texto, onClick, modifier, enabled, icone, altura, AzulNoite, Branco, null, FontWeight.Bold, carregando)
 
 /** Ação secundária: branco, borda [CinzaBorda], texto [AzulNoite] 15/600. */
 @Composable

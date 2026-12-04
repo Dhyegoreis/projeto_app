@@ -185,3 +185,9 @@ fun TextoLink(texto: String, onClick: (() -> Unit)? = null, modifier: Modifier =
         Text(texto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = VerdePrincipal)
     }
 }
+
+/** Título de bloco dentro de uma tela: 15/700 [AzulNoite]. */
+@Composable
+fun TituloBloco(texto: String, modifier: Modifier = Modifier) {
+    Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = AzulNoite, modifier = modifier)
+}

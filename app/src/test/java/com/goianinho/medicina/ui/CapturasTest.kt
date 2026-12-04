@@ -7,6 +7,10 @@ import com.goianinho.medicina.ui.chat.ChatMedicoFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatMedicoPreview
 import com.goianinho.medicina.ui.chat.ChatPacienteFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatPacientePreview
+import com.goianinho.medicina.ui.agenda.AgendaPacienteFonte13Preview
+import com.goianinho.medicina.ui.agenda.AgendaPacienteNomeLongoPreview
+import com.goianinho.medicina.ui.agenda.AgendaPacienteSelecionadoPreview
+import com.goianinho.medicina.ui.agenda.AgendaPacienteSemHorariosPreview
 import com.goianinho.medicina.ui.documentos.DocumentosAguardandoPreview
 import com.goianinho.medicina.ui.documentos.DocumentosConfirmadoPreview
 import com.goianinho.medicina.ui.documentos.DocumentosCorrigidoPreview
@@ -122,4 +126,17 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun revisaoFonte13() = captureRoboImage("build/outputs/roborazzi/08d-revisao-fonte1.3.png") { RevisaoFonte13Preview() }
+
+    @Test
+    fun agenda() = captureRoboImage("build/outputs/roborazzi/05-agenda.png") { AgendaPacienteSelecionadoPreview() }
+
+    @Test
+    fun agendaSemHorarios() = captureRoboImage("build/outputs/roborazzi/05b-agenda-sem-horarios.png") { AgendaPacienteSemHorariosPreview() }
+
+    @Test
+    fun agendaNomeLongo() = captureRoboImage("build/outputs/roborazzi/05c-agenda-nome-longo.png") { AgendaPacienteNomeLongoPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun agendaFonte13() = captureRoboImage("build/outputs/roborazzi/05d-agenda-fonte1.3.png") { AgendaPacienteFonte13Preview() }
 }
