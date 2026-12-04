@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F6E6A}a:hover{color:#0A4F4C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 56px 28px 32px; display: flex; flex-direction: column; gap: 28px; background: #F4F7F6; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #10302E">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 16px">
+<div style="width: 56px; height: 56px; border-radius: 18px; background: #0F6E6A; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #D6ECE9">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700">Seu cuidado, organizado por quem conversa com você.</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A5F5D">Entre para falar com seu assistente e seu médico.</p>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #4A5F5D">Entrar como</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; background: #E3ECEA; border-radius: 14px">
+<button onClick="{{ pickPaciente }}" style="height: 44px; border: none; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ pacBg }}; color: {{ pacColor }}">Paciente</button>
+<button onClick="{{ pickMedico }}" style="height: 44px; border: none; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ medBg }}; color: {{ medColor }}">Médico</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="email" style="font-size: 13px; font-weight: 600; color: #4A5F5D">E-mail</label>
+<input id="email" type="email" placeholder="voce@email.com" style="height: 50px; padding: 0 16px; border: 1px solid #C9D8D5; border-radius: 12px; background: #FFFFFF; font-family: inherit; font-size: 15px; color: #10302E">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="senha" style="font-size: 13px; font-weight: 600; color: #4A5F5D">Senha</label>
+<input id="senha" type="password" placeholder="••••••••" style="height: 50px; padding: 0 16px; border: 1px solid #C9D8D5; border-radius: 12px; background: #FFFFFF; font-family: inherit; font-size: 15px; color: #10302E">
+</div>
+<a href="#" style="align-self: flex-end; font-size: 13px; font-weight: 600; text-decoration: none">Esqueci minha senha</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="{{ entrarHref }}" style="height: 52px; border-radius: 14px; background: #0F6E6A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">Entrar</a>
+<a href="{{ entrarHref }}" style="height: 52px; border-radius: 14px; background: #FFFFFF; border: 1px solid #C9D8D5; color: #10302E; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; text-decoration: none">Continuar com Google</a>
+</div>
+<div style="flex-grow: 1"></div>
+<p style="margin: 0; text-align: center; font-size: 14px; color: #4A5F5D">Ainda não tem conta? <a href="#" style="font-weight: 700; text-decoration: none">Criar conta</a></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { role: 'paciente' }; }
+  renderVals() {
+    const p = this.state.role === 'paciente';
+    return {
+      pacBg: p ? '#FFFFFF' : 'transparent', pacColor: p ? '#0F6E6A' : '#4A5F5D',
+      medBg: !p ? '#FFFFFF' : 'transparent', medColor: !p ? '#0F6E6A' : '#4A5F5D',
+      entrarHref: p ? 'Home.dc.html' : 'MedicoHome.dc.html',
+      pickPaciente: () => this.setState({ role: 'paciente' }),
+      pickMedico: () => this.setState({ role: 'medico' })
+    };
+  }
+}
+</script>
+</body>
+</html>

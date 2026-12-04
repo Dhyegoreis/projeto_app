@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Médico - Revisão de resumos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F6E6A}a:hover{color:#0A4F4C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F7F6; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #10302E">
+<div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Revisões</h1>
+<p style="margin: 0; font-size: 14px; color: #4A5F5D">O Goianinho organiza. Você confirma ou corrige.</p>
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto">
+<span style="flex-shrink: 0; height: 34px; padding: 0 14px; display: flex; align-items: center; border-radius: 999px; background: #10302E; color: #FFFFFF; font-size: 13px; font-weight: 700">[PACIENTE A] · 09:30</span>
+<span style="flex-shrink: 0; height: 34px; padding: 0 14px; display: flex; align-items: center; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D8D5; font-size: 13px; font-weight: 600">[PACIENTE C] · 14:00</span>
+<span style="flex-shrink: 0; height: 34px; padding: 0 14px; display: flex; align-items: center; border-radius: 999px; background: #FFFFFF; border: 1px solid #C9D8D5; font-size: 13px; font-weight: 600">[PACIENTE D] · 16:30</span>
+</div>
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #FFFFFF; border: 1px solid #DCE6E4; border-radius: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700">Hemograma completo</span>
+<span style="font-size: 13px; color: #4A5F5D">[PACIENTE A] · enviado hoje, 07:42</span>
+</div>
+<span style="flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: {{ tagBg }}; color: {{ tagColor }}">{{ tagText }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ points }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; background: #EEF5F4; border-radius: 12px">
+<span style="font-size: 14px; line-height: 1.45">{{ p.text }}</span>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 12px; color: #4A5F5D">{{ p.src }}</span>
+<a href="#" style="font-size: 12px; font-weight: 700; text-decoration: none">Ver no documento</a>
+</div>
+</div>
+</sc-for>
+</div>
+<label for="obs" style="font-size: 13px; font-weight: 600; color: #4A5F5D">Sua observação (opcional)</label>
+<textarea id="obs" placeholder="Corrija ou complemente o resumo…" style="min-height: 72px; padding: 12px; border: 1px solid #C9D8D5; border-radius: 12px; font-family: inherit; font-size: 14px; color: #10302E; resize: none"></textarea>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ corrigir }}" style="height: 48px; border: 1px solid #C9D8D5; border-radius: 14px; background: #FFFFFF; color: #10302E; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Corrigir</button>
+<button onClick="{{ confirmar }}" style="height: 48px; border: none; border-radius: 14px; background: #0F6E6A; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Confirmar</button>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: #4A5F5D">Ao confirmar, fica registrado no prontuário que o resumo teve apoio de IA (Res. CFM 2.454/2026).</p>
+</section>
+</div>
+<nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 16px; background: #FFFFFF; border-top: 1px solid #DCE6E4">
+<a href="MedicoHome.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Início</a>
+<a href="MedicoChat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"></path></svg>Goianinho</a>
+<a href="MedicoRevisao.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 700; color: #0F6E6A; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>Revisões</a>
+<a href="MedicoAgenda.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { status: 'pendente' }; }
+  renderVals() {
+    const s = this.state.status;
+    const tags = {
+      pendente: { t: 'Aguardando você', bg: '#FBEFD5', c: '#7A4A00' },
+      confirmado: { t: 'Confirmado', bg: '#D6ECE9', c: '#0A4F4C' },
+      corrigido: { t: 'Corrigido por você', bg: '#E3E8F7', c: '#27407A' }
+    };
+    return {
+      tagText: tags[s].t, tagBg: tags[s].bg, tagColor: tags[s].c,
+      points: [
+        { text: '[Ponto relevante 1 extraído pela IA]', src: 'pág. 1, linha 9' },
+        { text: '[Ponto relevante 2 — fora da referência do laboratório]', src: 'pág. 1, linha 12' },
+        { text: '[Ponto relevante 3 extraído pela IA]', src: 'pág. 2, linha 3' }
+      ],
+      confirmar: () => this.setState({ status: 'confirmado' }),
+      corrigir: () => this.setState({ status: 'corrigido' })
+    };
+  }
+}
+</script>
+</body>
+</html>

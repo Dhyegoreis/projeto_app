@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda e teleconsulta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F6E6A}a:hover{color:#0A4F4C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F7F6; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #10302E">
+<div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Agenda</h1>
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 18px; background: #0F6E6A; border-radius: 20px; color: #FFFFFF">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #CDEAE6">PRÓXIMA CONSULTA</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 20px; font-weight: 700">Dr. [NOME DO MÉDICO]</span>
+<span style="font-size: 14px; color: #E3F4F1">Teleconsulta · Qui, 24/09 · 09:30</span>
+</div>
+<a href="#" style="height: 48px; border-radius: 14px; background: #FFFFFF; color: #0F6E6A; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E6A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10l5-3v10l-5-3z"></path></svg>Entrar na chamada</a>
+<span style="font-size: 13px; color: #E3F4F1">O Goianinho te lembra 1 hora antes pelo WhatsApp.</span>
+</section>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; font-weight: 700">Marcar nova consulta</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="4">
+<button onClick="{{ d.pick }}" style="height: 64px; border-radius: 14px; border: 1px solid {{ d.border }}; background: {{ d.bg }}; color: {{ d.color }}; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer">
+<span style="font-size: 12px; font-weight: 600">{{ d.dow }}</span>
+<span style="font-size: 18px; font-weight: 700">{{ d.num }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; color: #4A5F5D">Horários disponíveis</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="6">
+<button onClick="{{ s.pick }}" style="height: 44px; border-radius: 12px; border: 1px solid {{ s.border }}; background: {{ s.bg }}; color: {{ s.color }}; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ s.time }}</button>
+</sc-for>
+</div>
+</div>
+<button onClick="{{ confirm }}" style="height: 52px; border: none; border-radius: 14px; background: #10302E; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{ confirmLabel }}</button>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #4A5F5D">Prefere falar? Diga ao Goianinho “marca pra mim na sexta à tarde” na aba Assistente.</p>
+</div>
+<nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 16px; background: #FFFFFF; border-top: 1px solid #DCE6E4">
+<a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Início</a>
+<a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"></path></svg>Assistente</a>
+<a href="Documentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5"></path></svg>Documentos</a>
+<a href="Agenda.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 700; color: #0F6E6A; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { day: 0, slot: null, done: false }; }
+  renderVals() {
+    const days = [{ dow: 'Qui', num: '24' }, { dow: 'Sex', num: '25' }, { dow: 'Seg', num: '28' }, { dow: 'Ter', num: '29' }];
+    const times = ['08:00', '09:30', '11:00', '14:00', '15:30', '17:00'];
+    return {
+      days: days.map((d, i) => { const on = this.state.day === i; return { dow: d.dow, num: d.num, bg: on ? '#0F6E6A' : '#FFFFFF', color: on ? '#FFFFFF' : '#10302E', border: on ? '#0F6E6A' : '#C9D8D5', pick: () => this.setState({ day: i, slot: null, done: false }) }; }),
+      slots: times.map((t) => { const on = this.state.slot === t; return { time: t, bg: on ? '#E3F1EF' : '#FFFFFF', color: on ? '#0A4F4C' : '#10302E', border: on ? '#0F6E6A' : '#C9D8D5', pick: () => this.setState({ slot: t, done: false }) }; }),
+      confirm: () => { if (this.state.slot) this.setState({ done: true }); },
+      confirmLabel: this.state.done ? 'Consulta reservada ✓' : (this.state.slot ? 'Confirmar ' + days[this.state.day].dow + ', ' + days[this.state.day].num + '/09 às ' + this.state.slot : 'Escolha um horário')
+    };
+  }
+}
+</script>
+</body>
+</html>

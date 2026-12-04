@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início do paciente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F6E6A}a:hover{color:#0A4F4C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F7F6; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #10302E">
+<div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #4A5F5D">Quarta, 23/09</span>
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Olá, [NOME DO PACIENTE]</h1>
+</div>
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 18px; background: #0F6E6A; border-radius: 20px; color: #FFFFFF">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 44px; height: 44px; border-radius: 50%; background: #0A5552; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px #2D8580, 0 0 18px 2px #7FD1C8; flex-shrink: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700">Em que posso ajudar hoje?</span>
+<span style="font-size: 13px; color: #CDEAE6">Goianinho · assistente do Dr. [NOME DO MÉDICO]</span>
+</div>
+</div>
+<a href="Chat.dc.html" style="height: 48px; padding: 0 8px 0 16px; border-radius: 24px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; text-decoration: none">
+<span style="font-size: 15px; color: #4A5F5D">Fale ou escreva para o Goianinho…</span>
+<span style="width: 36px; height: 36px; border-radius: 50%; background: #0F6E6A; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+</span>
+</a>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<a href="Agenda.dc.html" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #5FC4B8; color: #FFFFFF; display: flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none">Marcar consulta</a>
+<a href="Documentos.dc.html" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #5FC4B8; color: #FFFFFF; display: flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none">Enviar exame</a>
+<a href="Chat.dc.html" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #5FC4B8; color: #FFFFFF; display: flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none">Tirar dúvida</a>
+</div>
+</section>
+<section style="display: flex; align-items: center; gap: 14px; padding: 16px; background: #FFFFFF; border: 1px solid #DCE6E4; border-radius: 18px">
+<div style="width: 52px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 12px; background: #E3F1EF">
+<span style="font-size: 12px; font-weight: 600; color: #0A4F4C">Qui</span>
+<span style="font-size: 20px; font-weight: 700; color: #0A4F4C">24</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+<span style="font-size: 12px; font-weight: 700; color: #4A5F5D; letter-spacing: 0.04em">PRÓXIMA CONSULTA</span>
+<span style="font-size: 16px; font-weight: 700">Dr. [NOME DO MÉDICO]</span>
+<span style="font-size: 13px; color: #4A5F5D">Teleconsulta · 09:30</span>
+</div>
+<a href="Agenda.dc.html" style="font-size: 14px; font-weight: 700; text-decoration: none">Ver</a>
+</section>
+<span style="font-size: 13px; font-weight: 700; color: #4A5F5D; letter-spacing: 0.02em">ACOMPANHAMENTO</span>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #FFFFFF; border: 1px solid #DCE6E4; border-radius: 16px; color: #10302E; text-decoration: none">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: #FBEFD5; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A4A00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+<span style="font-size: 15px; font-weight: 600">Hemograma completo</span>
+<span style="font-size: 13px; color: #4A5F5D">Resumo pronto · aguardando o médico</span>
+</div>
+</a>
+<a href="Documentos.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #FFFFFF; border: 1px solid #DCE6E4; border-radius: 16px; color: #10302E; text-decoration: none">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: #D6ECE9; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A4F4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+<span style="font-size: 15px; font-weight: 600">Ultrassom abdominal</span>
+<span style="font-size: 13px; color: #4A5F5D">Revisado pelo médico em 12/09</span>
+</div>
+</a>
+</div>
+<nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 16px; background: #FFFFFF; border-top: 1px solid #DCE6E4">
+<a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 700; color: #0F6E6A; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Início</a>
+<a href="Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"></path></svg>Assistente</a>
+<a href="Documentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5"></path></svg>Documentos</a>
+<a href="Agenda.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

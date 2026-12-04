@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Médico - Agenda do dia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F6E6A}a:hover{color:#0A4F4C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F7F6; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; color: #10302E">
+<div style="flex-grow: 1; overflow-y: auto; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Agenda de hoje</h1>
+<p style="margin: 0; font-size: 14px; color: #4A5F5D">Quinta, 24/09 · 6 consultas</p>
+</div>
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 18px; background: #10302E; border-radius: 20px; color: #FFFFFF">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #CDEAE6">AGORA · 09:30</span>
+<span style="font-size: 20px; font-weight: 700">[PACIENTE A]</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; background: #1D4A46; border-radius: 12px; font-size: 13px; line-height: 1.45">
+<span style="font-weight: 700; color: #CDEAE6">Briefing do Goianinho</span>
+<span>Motivo relatado: [MOTIVO DA CONSULTA]. Hemograma enviado e resumo confirmado por você às 08:10.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="MedicoRevisao.dc.html" style="height: 46px; border-radius: 12px; border: 1px solid #5FC4B8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">Ver resumo</a>
+<a href="#" style="height: 46px; border-radius: 12px; background: #FFFFFF; color: #10302E; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 700; text-decoration: none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10302E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10l5-3v10l-5-3z"></path></svg>Iniciar</a>
+</div>
+</section>
+<span style="font-size: 13px; font-weight: 700; color: #4A5F5D; letter-spacing: 0.02em">PRÓXIMAS</span>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; padding: 14px 16px; background: #FFFFFF; border: 1px solid #DCE6E4; border-radius: 16px">
+<span style="width: 48px; flex-shrink: 0; font-size: 15px; font-weight: 700">{{ r.time }}</span>
+<div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1">
+<span style="font-size: 15px; font-weight: 600">{{ r.name }}</span>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: {{ r.bg }}; color: {{ r.color }}">{{ r.status }}</span>
+<span style="font-size: 12px; line-height: 1.4; color: #4A5F5D">{{ r.hint }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+<nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 16px; background: #FFFFFF; border-top: 1px solid #DCE6E4">
+<a href="MedicoHome.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Início</a>
+<a href="MedicoChat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"></path></svg>Goianinho</a>
+<a href="MedicoRevisao.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 600; color: #4A5F5D; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"></path></svg>Revisões</a>
+<a href="MedicoAgenda.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; font-weight: 700; color: #0F6E6A; text-decoration: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = { bg: '#D6ECE9', color: '#0A4F4C' }, wait = { bg: '#FBEFD5', color: '#7A4A00' }, none = { bg: '#E6ECEB', color: '#4A5F5D' };
+    return {
+      rows: [
+        { time: '10:30', name: '[PACIENTE B]', status: 'Sem exames novos', hint: 'Costuma confirmar tarde · lembrete já enviado', ...none },
+        { time: '14:00', name: '[PACIENTE C]', status: 'Resumo aguardando você', hint: 'Prefere ligação a mensagens', ...wait },
+        { time: '15:00', name: '[PACIENTE E]', status: 'Confirmado', hint: 'Responde rápido pelo app', ...ok },
+        { time: '16:30', name: '[PACIENTE D]', status: 'Resumo aguardando você', hint: 'Sem resposta há 2 dias · sugerido contato humano', ...wait }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
