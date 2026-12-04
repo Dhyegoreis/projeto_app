@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.goianinho.medicina.GoianinhoApp
-import com.goianinho.medicina.data.MEDICO_TESTE_ID
 import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.Horario
@@ -15,6 +14,7 @@ import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.Carga
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.comoCarga
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
@@ -235,14 +235,19 @@ class AgendaViewModel(
     private val consultasHojeFlow: Flow<Carga<List<Consulta>>> =
         combine(chaveDoDiaFlow, retryMedico) { dia, _ -> dia }
             .flatMapLatest { diaKey ->
-                val (inicio, fim) = intervaloDoDia(diaKey)
-                repo.ouvirConsultasDoDia(MEDICO_TESTE_ID, inicio, fim)
-                    .map { lista -> lista.filter { it.status != "cancelada" } }
-                    .comoCarga("ouvirConsultasDoDia")
+                val medicoId = auth.usuarioLogadoUid
+                if (medicoId == null) {
+                    flowOf(Carga.Erro(ERRO_SESSAO_EXPIRADA))
+                } else {
+                    val (inicio, fim) = intervaloDoDia(diaKey)
+                    repo.ouvirConsultasDoDia(medicoId, inicio, fim)
+                        .map { lista -> lista.filter { it.status != "cancelada" } }
+                        .comoCarga("ouvirConsultasDoDia")
+                }
             }
 
     private val pendentesFlow: Flow<Set<String>> =
-        ouvirPendentesComoFlow(documentoRepo, MEDICO_TESTE_ID)
+        ouvirPendentesComoFlow(documentoRepo, auth.usuarioLogadoUid.orEmpty())
             .map { lista -> lista.map { it.pacienteId }.toSet() }
             .catch { e ->
                 Log.e("Goianinho", "ouvirPendentes falhou", e)
