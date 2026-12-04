@@ -14,6 +14,7 @@ import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.Carga
+import com.goianinho.medicina.ui.comum.ERRO_HORARIO_PASSOU
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.comoCarga
 import com.goianinho.medicina.ui.comum.nomeDoMedico
@@ -164,12 +165,13 @@ class AgendaViewModel(
     private fun horariosFlow(medicoId: String): Flow<ResultadoHorarios> =
         combine(diaSelecionadoFlow, retryHorarios) { dia, _ -> dia }
             .flatMapLatest { dia ->
-                repo.ouvirHorariosLivres(medicoId, dia)
-                    .map<List<Horario>, ResultadoHorarios> { lista ->
-                        ResultadoHorarios.Sucesso(
-                            lista.mapNotNull(::horarioUiValido).filter { horarioAindaValeAPena(it, dia) }
-                        )
-                    }
+                // RN-14: o filtro de "já passou" é reaplicado a cada minuto, não só quando chega snapshot
+                combine(
+                    repo.ouvirHorariosLivres(medicoId, dia).map { lista -> lista.mapNotNull(::horarioUiValido) },
+                    tickerDeUmMinuto()
+                ) { validos, _ -> validos.filter { horarioAindaValeAPena(it, dia) } }
+                    .distinctUntilChanged()
+                    .map<List<HorarioUi>, ResultadoHorarios> { ResultadoHorarios.Sucesso(it) }
                     .onStart { emit(ResultadoHorarios.Carregando) }
                     .catch { e ->
                         Log.e("Goianinho", "ouvirHorariosLivres falhou", e)
@@ -363,6 +365,12 @@ class AgendaViewModel(
         if (estadoReserva.value.reservando) return
         val perfil = perfilPaciente.value as? PerfilAgenda.Pronto ?: return
         val horario = (uiStatePaciente.value as? AgendaPacienteUiState.Sucesso)?.horarioSelecionado ?: return
+        // RN-14: o horário pode ter passado entre o toque e a confirmação
+        if (!horario.instante.after(Date())) {
+            horarioSelecionadoId.value = null
+            estadoReserva.update { it.copy(erro = ERRO_HORARIO_PASSOU, aviso = null) }
+            return
+        }
 
         viewModelScope.launch {
             estadoReserva.update { it.copy(reservando = true, erro = null, aviso = null) }

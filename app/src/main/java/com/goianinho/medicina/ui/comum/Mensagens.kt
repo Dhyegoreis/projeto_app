@@ -20,6 +20,7 @@ const val ERRO_FOTO_GRANDE = "A foto é grande demais. Tente de novo com menos z
 const val ERRO_SESSAO_EXPIRADA = "Sessão expirada. Entre novamente."
 const val ERRO_SEM_MEDICO = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta."
 const val ERRO_PERFIL_INVALIDO = "Perfil de usuário inválido."
+const val ERRO_HORARIO_PASSOU = "Esse horário já passou. Escolha outro."
 
 private const val MSG_SEM_REDE = "Sem conexão. Verifique sua internet e tente de novo."
 private const val MSG_GENERICA = "Algo deu errado. Tente de novo."
