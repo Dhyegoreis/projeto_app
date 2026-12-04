@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.login
 
+import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -65,6 +66,7 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
                     _uiState.update { it.copy(verificandoSessao = false, perfilLogado = u.perfil) }
                 },
                 onFailure = { e ->
+                    Log.e("Goianinho", "verificar sessão falhou", e)   // RNF-07
                     if (e is PerfilNaoEncontradoException) {
                         // perfil não existe: derruba a sessão
                         repo.sair()
@@ -118,6 +120,7 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
                     }
                 },
                 onFailure = { e ->
+                    Log.e("Goianinho", "entrar falhou", e)   // RNF-07 (sem e-mail nem senha)
                     _uiState.update { it.copy(carregando = false, erroGeral = mensagemDeErro(e)) }
                 }
             )
@@ -135,6 +138,7 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(carregando = true, erroGeral = null, mensagem = null) }
             val erro = repo.recuperarSenha(s.email.trim()).exceptionOrNull()
+            erro?.let { Log.e("Goianinho", "recuperar senha falhou", it) }   // RNF-07
             val semRede = erro is FirebaseNetworkException || erro is TimeoutCancellationException
             _uiState.update {
                 if (semRede && erro != null)

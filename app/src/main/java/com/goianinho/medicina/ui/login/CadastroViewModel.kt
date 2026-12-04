@@ -1,5 +1,6 @@
 package com.goianinho.medicina.ui.login
 
+import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -64,6 +65,7 @@ class CadastroViewModel(private val repo: AuthRepository) : ViewModel() {
                     _uiState.update { it.copy(carregando = false, contaCriada = true) }
                 },
                 onFailure = { e ->
+                    Log.e("Goianinho", "criar conta falhou", e)   // RNF-07 (sem e-mail nem senha)
                     _uiState.update { it.copy(carregando = false, erroGeral = mensagemDeErro(e)) }
                 }
             )
