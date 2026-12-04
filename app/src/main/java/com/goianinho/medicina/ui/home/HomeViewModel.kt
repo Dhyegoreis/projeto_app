@@ -44,7 +44,8 @@ import java.util.Date
 sealed interface HomeUiState {
     data object Carregando : HomeUiState
 
-    // PH-03: erro de sessão/perfil. A tela mostra TelaErro no lugar do painel.
+    // PH-03: erro de sessão/perfil (sem nome nem dados): a tela mostra TelaErro no lugar do painel,
+    // em vez do painel vazio com "Olá, ". Falha de uma lista NÃO vem para cá: vira `aviso` do painel.
     data class Erro(val mensagem: String) : HomeUiState
 
     // `aviso`: falha de UMA lista (o resto do painel continua útil)
