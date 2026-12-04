@@ -13,6 +13,8 @@ import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.Horario
 import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
+import com.goianinho.medicina.ui.comum.Carga
+import com.goianinho.medicina.ui.comum.comoCarga
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
@@ -202,12 +204,13 @@ class AgendaViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AgendaPacienteUiState.Carregando)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val consultasHojeFlow: Flow<List<Consulta>> =
+    private val consultasHojeFlow: Flow<Carga<List<Consulta>>> =
         combine(chaveDoDiaFlow, retryMedico) { dia, _ -> dia }
             .flatMapLatest { diaKey ->
                 val (inicio, fim) = intervaloDoDia(diaKey)
                 repo.ouvirConsultasDoDia(MEDICO_TESTE_ID, inicio, fim)
                     .map { lista -> lista.filter { it.status != "cancelada" } }
+                    .comoCarga("ouvirConsultasDoDia")
             }
 
     private val pendentesFlow: Flow<Set<String>> =
@@ -220,7 +223,12 @@ class AgendaViewModel(
 
     val uiStateMedico: StateFlow<AgendaMedicoUiState> = combine(
         chaveDoDiaFlow, consultasHojeFlow, pendentesFlow, tickerDeUmMinuto()
-    ) { diaKey, consultas, comPendencia, _ ->
+    ) { diaKey, carga, comPendencia, _ ->
+        val consultas = when (carga) {
+            Carga.Carregando -> return@combine AgendaMedicoUiState.Carregando
+            is Carga.Erro -> return@combine AgendaMedicoUiState.Erro(carga.mensagem)
+            is Carga.Pronto -> carga.valor
+        }
         val ordenadas = consultas.sortedBy { it.dataHora?.seconds ?: Long.MAX_VALUE }
         val atual = consultaDoMomento(consultas)
         val proximas = ordenadas.filter { it !== atual }.map { consulta ->
