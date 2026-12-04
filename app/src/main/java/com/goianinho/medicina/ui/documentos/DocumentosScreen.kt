@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,17 +61,13 @@ import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
 import com.goianinho.medicina.ui.comum.visual.TextoApoio
 import com.goianinho.medicina.ui.comum.visual.TextoLink
 import com.goianinho.medicina.ui.comum.visual.etiquetaDoDocumento
-import com.goianinho.medicina.ui.theme.AlertaFundo
-import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.AzulNoite
 import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.CorrigidoTexto
 import com.goianinho.medicina.ui.theme.FundoApp
 import com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme
 import com.goianinho.medicina.ui.theme.VerdeClaro
-import com.goianinho.medicina.ui.theme.VerdeEscuro
 import com.goianinho.medicina.ui.theme.VerdePrincipal
-import com.goianinho.medicina.ui.theme.VerdeResumo
 import com.google.firebase.Timestamp
 import java.util.Date
 
@@ -251,7 +249,7 @@ private fun DocumentoAnterior(documento: Documento, nomeMedico: String, onAbrirC
         val (texto, tipo) = etiquetaDoDocumento(documento.status, visaoMedico = false)
         LinhaLista(
             titulo = documento.nome,
-            subtitulo = dadosDoDocumento(documento, comNome = false),
+            subtitulo = subtituloDocumento(documento.tipo, documento.enviadoEm?.toDate(), Date(), linhaAnterior = true),
             onClick = { aberto = true },
             inicio = {
                 CaixaIcone(
@@ -273,7 +271,7 @@ private fun DocumentoAberto(
 ) {
     val (rotulo, tipoEtiqueta) = etiquetaDoDocumento(documento.status, visaoMedico = false)
     CardBase(modifier = Modifier.fillMaxWidth(), onClick = onAlternar) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column {   // sem espaçamento antes do link: o alvo de 48 dp já dá ~14 dp de ar (protótipo: 12)
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +280,7 @@ private fun DocumentoAberto(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(documento.nome, style = MaterialTheme.typography.titleSmall, color = AzulNoite)
                     Text(
-                        dadosDoDocumento(documento, comNome = false),
+                        subtituloDocumento(documento.tipo, documento.enviadoEm?.toDate(), Date()),
                         style = MaterialTheme.typography.bodySmall,
                         color = CinzaTexto
                     )
@@ -290,9 +288,13 @@ private fun DocumentoAberto(
                 Etiqueta(rotulo, tipoEtiqueta)
             }
 
+            Spacer(Modifier.height(12.dp))
             ResumoDoDocumento(documento, nomeMedico)
 
-            TextoLink("Perguntar ao Goianinho sobre este exame", onClick = onAbrirChat)
+            TextoLink(
+                "Perguntar ao Goianinho sobre este exame",
+                onClick = onAbrirChat
+            )
         }
     }
 }

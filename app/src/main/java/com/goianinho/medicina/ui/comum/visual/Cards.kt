@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -124,16 +125,19 @@ fun LinhaLista(
             val solto = constraints.copy(minWidth = 0, minHeight = 0)
             val ini = medidas[0].measure(solto)
             val temFim = fim != null
-            val maxFim = (constraints.maxWidth - ini.width - 2 * espaco - tituloMin).coerceAtLeast(0)
+            val limitado = constraints.hasBoundedWidth
+            val maxFim = if (limitado) (constraints.maxWidth - ini.width - 2 * espaco - tituloMin).coerceAtLeast(0) else Constraints.Infinity
             val fimP = medidas[2].measure(solto.copy(maxWidth = if (temFim) maxFim else 0))
             val usadoFim = if (temFim) fimP.width + espaco else 0
-            val larguraTitulo = (constraints.maxWidth - ini.width - espaco - usadoFim).coerceAtLeast(0)
+            // sem limite de largura (rolagem horizontal, IntrinsicSize): título com largura finita de reserva
+            val larguraTitulo = if (limitado) (constraints.maxWidth - ini.width - espaco - usadoFim).coerceAtLeast(0) else 240.dp.roundToPx()
             val tit = medidas[1].measure(solto.copy(maxWidth = larguraTitulo))
             val altura = maxOf(ini.height, tit.height, fimP.height, constraints.minHeight)
-            layout(constraints.maxWidth, altura) {
+            val larguraTotal = if (limitado) constraints.maxWidth else ini.width + espaco + tit.width + usadoFim
+            layout(larguraTotal, altura) {
                 ini.placeRelative(0, (altura - ini.height) / 2)
                 tit.placeRelative(ini.width + espaco, (altura - tit.height) / 2)
-                fimP.placeRelative(constraints.maxWidth - fimP.width, (altura - fimP.height) / 2)
+                fimP.placeRelative(larguraTotal - fimP.width, (altura - fimP.height) / 2)
             }
         }
     }
