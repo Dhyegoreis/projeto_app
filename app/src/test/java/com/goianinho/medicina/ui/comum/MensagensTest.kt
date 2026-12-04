@@ -103,4 +103,7 @@ class MensagensTest {
         assertEquals("Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta.", ERRO_SEM_MEDICO)
         assertEquals("Perfil de usuário inválido.", ERRO_PERFIL_INVALIDO)
     }
+
+    @Test fun avisoDocumentoNaFila() = assertEquals(
+        "Sem conexão. Seu documento será enviado quando a internet voltar.", AVISO_DOCUMENTO_NA_FILA)
 }

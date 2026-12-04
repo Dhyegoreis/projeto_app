@@ -11,7 +11,10 @@ import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
+import com.goianinho.medicina.ui.comum.AVISO_DOCUMENTO_NA_FILA
 import com.goianinho.medicina.ui.comum.ERRO_FOTO_GRANDE
+import com.goianinho.medicina.ui.comum.FalhaEnvio
+import com.goianinho.medicina.ui.comum.classificarFalha
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.mensagemDeErro
@@ -159,7 +162,11 @@ class DocumentosViewModel(
             }
             .onFailure { e ->
                 Log.e("Goianinho", "registrar falhou", e)
-                _uiState.update { it.copy(salvando = false, erro = mensagemDeErro(e)) }
+                if (classificarFalha(e) == FalhaEnvio.NA_FILA) {
+                    _uiState.update { it.copy(salvando = false, mensagem = AVISO_DOCUMENTO_NA_FILA) }
+                } else {
+                    _uiState.update { it.copy(salvando = false, erro = mensagemDeErro(e)) }
+                }
             }
     }
 

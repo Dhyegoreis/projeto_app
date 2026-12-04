@@ -67,17 +67,14 @@ class DocumentoRepository(
         awaitClose { registro.remove() }
     }
 
-    suspend fun registrar(doc: Documento): Result<Unit> = runCatching {
-        withTimeout(10_000) {
-            col.add(
-                doc.copy(
-                    resumo = resumoSimulado,
-                    status = StatusDocumento.AGUARDANDO_MEDICO
-                )
-            ).await()
-        }
-        Unit
-    }
+    suspend fun registrar(doc: Documento): Result<Unit> = resultadoComTimeout(10_000) {
+        col.add(
+            doc.copy(
+                resumo = resumoSimulado,
+                status = StatusDocumento.AGUARDANDO_MEDICO
+            )
+        ).await()
+    }.map { }
 
     suspend fun confirmar(id: String, medicoId: String, observacao: String): Result<Unit> =
         decidir(id, StatusDocumento.CONFIRMADO, medicoId, observacao)

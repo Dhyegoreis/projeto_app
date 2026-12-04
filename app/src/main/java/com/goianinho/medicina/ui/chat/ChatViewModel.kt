@@ -16,7 +16,9 @@ import com.goianinho.medicina.data.repository.ChatRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
 import com.goianinho.medicina.ui.comum.AVISO_NA_FILA
+import com.goianinho.medicina.ui.comum.FalhaEnvio
 import com.goianinho.medicina.ui.comum.AVISO_VOZ
+import com.goianinho.medicina.ui.comum.classificarFalha
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.ERRO_PERFIL_INVALIDO
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA

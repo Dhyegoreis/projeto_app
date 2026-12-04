@@ -2,7 +2,6 @@ package com.goianinho.medicina.ui.chat
 
 import com.goianinho.medicina.data.model.Mensagem
 import com.google.firebase.Timestamp
-import kotlinx.coroutines.TimeoutCancellationException
 import java.util.Calendar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,12 +32,6 @@ fun inicioDoDia(agora: Date, diasAFrente: Int): Date =
         set(Calendar.MILLISECOND, 0)
         add(Calendar.DAY_OF_YEAR, diasAFrente)
     }.time
-
-// Timeout = a escrita esta na fila local do Firestore (sem internet); qualquer outra falha = o servidor recusou
-enum class FalhaEnvio { NA_FILA, RECUSADA }
-
-fun classificarFalha(e: Throwable): FalhaEnvio =
-    if (e is TimeoutCancellationException) FalhaEnvio.NA_FILA else FalhaEnvio.RECUSADA
 
 // Texto devolvido vai na frente do que o usuario ja comecou a digitar; nada e apagado
 fun juntarTextoDevolvido(atual: String, devolvido: String): String =

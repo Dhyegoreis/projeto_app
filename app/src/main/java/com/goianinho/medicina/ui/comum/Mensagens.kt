@@ -13,6 +13,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 const val AVISO_GOOGLE = "Entrar com Google chega em breve. Use e-mail e senha."
 const val AVISO_VOZ = "O comando de voz chega em breve. Por enquanto, digite sua mensagem."
 const val AVISO_NA_FILA = "Sem conexão. Sua mensagem será enviada quando a internet voltar."
+const val AVISO_DOCUMENTO_NA_FILA = "Sem conexão. Seu documento será enviado quando a internet voltar."
 const val AVISO_VIDEOCHAMADA = "A videochamada ainda não está disponível nesta versão."
 const val ERRO_FOTO_GRANDE = "A foto é grande demais. Tente de novo com menos zoom ou mais longe."
 
