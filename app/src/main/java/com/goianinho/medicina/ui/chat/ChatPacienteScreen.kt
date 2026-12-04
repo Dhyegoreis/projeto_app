@@ -55,7 +55,7 @@ fun ChatPacienteScreen() {
                 id = "boas-vindas",
                 autor = "goianinho",
                 texto = "Olá, ${state.nomeUsuario}. Sou o Goianinho, ${if (state.nomeMedico.isNotBlank()) "assistente do ${nomeDoMedico(state.nomeMedico)}" else "seu assistente"}. " +
-                    "Posso marcar consultas, organizar seus exames e levar tudo pronto para ele."
+                    "Posso marcar consultas, organizar seus exames e levar tudo pronto para a consulta."
             )
         )
     } else {
