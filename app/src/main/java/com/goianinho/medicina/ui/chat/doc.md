@@ -38,7 +38,7 @@ Tela (Screen)  ──evento──▶  ViewModel  ──▶  Repository  ──�
 
 **Teste rápido antes de abrir o PR:**
 ```bash
-grep -rn "Firebase\.\|FirebaseFirestore.getInstance\|FirebaseAuth.getInstance" app/src/main/java/com/goianinho/medicina/ui
+grep -rn --include='*.kt' "Firebase\.\|FirebaseFirestore.getInstance\|FirebaseAuth.getInstance" app/src/main/java/com/goianinho/medicina/ui
 ```
 Não pode aparecer nada. Na v1.6 nem o Repository chama `getInstance()`: quem cria o Firebase é o `AppContainer`.
 
