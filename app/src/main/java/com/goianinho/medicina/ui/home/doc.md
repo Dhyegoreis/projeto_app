@@ -120,7 +120,7 @@ com/goianinho/medicina/
 
 Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (passo manual do líder):** médico de teste e horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
 
-**Estado da base (decisão B):** o líder entregou a base, mas **cada módulo migra o próprio código**. Hoje o `AppContainer` ainda cria `chatRepository = MensagemRepository()`, `documentoRepository = DocumentoRepository()` e `agendaRepository = AgendaRepository()` sem argumentos, e os módulos ainda usam `getInstance()` e `traduzirErroAuth`/`traduzirErroFirestore` (que continuam em `data/repository/`, intactos).
+**Estado da base:** a base está migrada. Hoje `chatRepository`, `documentoRepository` e `agendaRepository` recebem o `db` e são criados pelo `AppContainer`; nenhum repositório chama `getInstance()`. Os módulos usam `mensagemDeErro` e as constantes de `ui/comum/Mensagens.kt`.
 
 O Início **não tem repositório próprio**: ele consome `authRepository`, `documentoRepository` e `agendaRepository`. Por isso o seu roteiro é mais curto:
 
@@ -137,7 +137,7 @@ O Início **não tem repositório próprio**: ele consome `authRepository`, `doc
 
 ```kotlin
 // data/AppContainer.kt (líder)
-// Forma final, DEPOIS da migração dos 4 módulos. Hoje os repositórios de chat, documentos e agenda ainda são criados sem argumentos (o de chat ainda se chama MensagemRepository).
+// Forma atual: todos os repositórios recebem o `db` e são criados aqui.
 class AppContainer {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()

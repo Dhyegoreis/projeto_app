@@ -120,7 +120,7 @@ com/goianinho/medicina/
 
 Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (passo manual do líder):** médico de teste e horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
 
-**Estado da base (decisão B):** o líder entregou a base, mas **cada módulo migra o próprio código**. Hoje o `AppContainer` ainda cria `chatRepository = MensagemRepository()`, `documentoRepository = DocumentoRepository()` e `agendaRepository = AgendaRepository()` sem argumentos, e os módulos ainda usam `getInstance()` e `traduzirErroAuth`/`traduzirErroFirestore` (que continuam em `data/repository/`, intactos). Roteiro de migração do **seu** módulo, nesta ordem:
+**Estado da base:** a base está migrada. Hoje `chatRepository`, `documentoRepository` e `agendaRepository` recebem o `db` e são criados pelo `AppContainer`; nenhum repositório chama `getInstance()`. Os módulos usam `mensagemDeErro` e as constantes de `ui/comum/Mensagens.kt`. Roteiro de migração do **seu** módulo, nesta ordem:
 
 > Chat: já migrado nesta branch — `ChatRepository(db)`.
 
@@ -139,7 +139,7 @@ Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (pa
 
 ```kotlin
 // data/AppContainer.kt (líder)
-// Forma final, DEPOIS da migração dos 4 módulos. Hoje os repositórios de chat, documentos e agenda ainda são criados sem argumentos (o de chat já se chama ChatRepository).
+// Forma atual: todos os repositórios recebem o `db` e são criados aqui.
 class AppContainer {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
@@ -332,7 +332,7 @@ viewModelScope.launch {
 **Decisões da implementação**
 - `ChatUiState` tem `contextoPronto`; `podeEnviar = !carregando && erroFatal == null && !enviando && contextoPronto`.
 - `enviar(texto, devolverSeRecusado = true): Boolean`. O botão Enviar usa o padrão (o campo já foi limpo, então uma recusa devolve o texto). Os chips passam `false`, para não mexer no rascunho. O chip que só navega ("Abrir revisões") também mantém o rascunho.
-- `nomeDoMedicoChat` (em `ChatRegras.kt`): título "Dr."/"Dra." sem diferenciar maiúscula de minúscula; nome vazio ou só o título vira "Doutor(a)". Trocar por `ui/comum/nomeDoMedico` quando o Módulo 1 entregar o helper.
+- `nomeDoMedico` (em `ui/comum/NomeDoMedico.kt`, regra única do app): título "Dr."/"Dra." sem diferenciar maiúscula de minúscula; nome vazio ou só o título vira "Doutor(a)".
 
 **Limites conhecidos**
 - Se uma escrita da fila for recusada pelo servidor depois que a internet voltar (ex.: regra mudou), a bolha some sem aviso. Aceito nesta fase.
@@ -340,10 +340,10 @@ viewModelScope.launch {
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
-1. **Renomear e injetar:** `MensagemRepository` → **`ChatRepository(db)`** (é o nome usado no `AppContainer`). `ChatViewModel` com `Factory`.
+1. **Renomear e injetar:** o repositório antigo → **`ChatRepository(db)`** (é o nome usado no `AppContainer`). `ChatViewModel` com `Factory`.
 2. **Campo `donoId` (mudança no modelo, feita pelo líder):** toda mensagem grava `donoId` = uid de quem conversa (paciente **ou** médico). Mensagem do Goianinho repete o `donoId` da conversa.
 3. **Histórico (RF-08):** `ouvirConversa(donoId): Flow<List<Mensagem>>` — `whereEqualTo("donoId", ...)` + `orderBy("criadaEm")`. Substitui `ouvirDoPaciente` e `ouvirDoMedico`. Pede índice composto (abrir o link do Logcat e avisar o líder).
-4. **Enviar (RF-09, RF-38):** `suspend enviar(...)`: grava a mensagem do usuário → mostra **"Goianinho está digitando…"** por ~1 s → grava a resposta com `autor = "goianinho"`. Tudo com `Result`.
+4. **Enviar (RF-09, RF-38):** `fun enviar(texto, devolverSeRecusado): Boolean` (não é `suspend`; lança a coroutine por dentro e devolve se o envio foi aceito): grava a mensagem do usuário → mostra **"Goianinho está digitando…"** por ~1 s → grava a resposta com `autor = "goianinho"`. Tudo com `Result`.
 5. **Falha (RNF-02):** se o servidor recusar, o **texto volta para o campo** e aparece `mensagemDeErro(e)`; sem internet (timeout), a mensagem fica na fila e aparece `AVISO_NA_FILA`. Se falhar só a resposta, mostrar aviso — nada se perde.
 6. **Respostas (RN-03, RN-04):** acrescentar gatilhos **"dor"** (orienta procurar o médico/urgência, sem diagnosticar) e **"oi"/"olá"** (apresenta-se como assistente do Dr. X — P-04). Toda resposta sobre exame termina lembrando que o médico confirma.
 7. **Fonte (RF-10):** respostas sobre exame citam o **documento mais recente** do paciente (nome, página, linha) — já feito via `Contexto`; manter.
@@ -360,8 +360,8 @@ viewModelScope.launch {
 | ID | Grav. | Onde | O que acontece | Como corrigir |
 |---|---|---|---|---|
 | C-01 | 🔴 | [`ChatConteudo.kt:115-116`](ChatConteudo.kt#L115) · [`ChatViewModel.kt:243`](ChatViewModel.kt#L243) | O campo é **limpo antes** de saber se a mensagem foi gravada. Se a gravação falhar, o que o paciente escreveu **se perde** e só aparece um aviso. | Enviar pela ViewModel com `Result`; na falha, devolver o texto ao campo (`textoDevolvido`, ver 6.2). |
-| C-02 | 🔴 | [`MensagemRepository.kt:69`](../../data/repository/MensagemRepository.kt#L69) | Se a **resposta do Goianinho** não for gravada, o erro só vai para o Logcat: o usuário fica **sem resposta e sem aviso**. | Gravar a resposta com `Result` e mostrar `mensagemDeErro` se falhar. |
-| C-03 | 🔴 | [`MensagemRepository.kt:33-40`](../../data/repository/MensagemRepository.kt#L33) | A conversa do médico usa a gambiarra `pacienteId == ""`, e nenhuma mensagem grava `donoId`. Quando as regras da v1.6 forem publicadas (ler/criar só com `donoId == uid`), **o chat para de funcionar para os dois perfis**. | Gravar `donoId` em toda mensagem e trocar as duas consultas por `ouvirConversa(donoId)`. |
+| C-02 | 🔴 | `ChatRepository`, linha 69 da época | Se a **resposta do Goianinho** não for gravada, o erro só vai para o Logcat: o usuário fica **sem resposta e sem aviso**. | Gravar a resposta com `Result` e mostrar `mensagemDeErro` se falhar. |
+| C-03 | 🔴 | `ChatRepository`, linhas 33-40 da época | A conversa do médico usa a gambiarra `pacienteId == ""`, e nenhuma mensagem grava `donoId`. Quando as regras da v1.6 forem publicadas (ler/criar só com `donoId == uid`), **o chat para de funcionar para os dois perfis**. | Gravar `donoId` em toda mensagem e trocar as duas consultas por `ouvirConversa(donoId)`. |
 | C-04 | 🟠 | [`ChatConteudo.kt:83`](ChatConteudo.kt#L83) | Os chips não ficam bloqueados durante o envio: tocar 3 vezes seguidas em "Pendências do dia" gera **3 perguntas e 3 respostas**. | Flag `enviando` no estado; chips e botão Enviar com `enabled = !enviando` (**RNF-03**). |
 | C-05 | 🟠 | [`ChatViewModel.kt:170`](ChatViewModel.kt#L170) (`montarContexto`) | Se o médico perguntar logo ao abrir, as listas (consultas, pendentes, nomes) ainda **não chegaram** e o Goianinho responde errado: "Você não tem mais consultas hoje" ou "Nada pendente". | Só liberar o envio depois que os fluxos de contexto emitirem pela primeira vez (estado `Carregando`). |
 | C-06 | 🟠 | [`ChatMedicoScreen.kt:49`](ChatMedicoScreen.kt#L49) e [`:69`](ChatMedicoScreen.kt#L69) · [`ChatPacienteScreen.kt:37`](ChatPacienteScreen.kt#L37) e [`:59`](ChatPacienteScreen.kt#L59) | Enquanto carrega, o cabeçalho mostra **"Dr. "** sem nome e os contadores mostram **0**. Se o nome já tem "Dr.", vira **"Dr. Dr. Fulano"**. | Mostrar os contadores só com os dados carregados e usar o helper `nomeDoMedico` (combinar com o Módulo 1, ver H-04). |
@@ -477,7 +477,7 @@ fun enviar(texto: String, devolverSeRecusado: Boolean = true): Boolean {
     viewModelScope.launch {
         try {
             val falha = chat.gravar(minha).exceptionOrNull()
-            if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {
+            if (falha != null && classificarFalha(falha) == FalhaEnvio.RECUSADA) {   // classificarFalha e FalhaEnvio ficam em ui/comum/FalhaEnvio.kt
                 // CASO 3 — recusa (ex.: PERMISSION_DENIED): o Firestore desfaz a escrita local
                 Log.e("Goianinho", "enviar mensagem falhou", falha)        // sem logar o texto (RNF-08)
                 _uiState.update { it.copy(textoDevolvido = minha.texto, erro = mensagemDeErro(falha)) }
@@ -516,13 +516,15 @@ Na tela, quando `textoDevolvido != null`, o texto volta para a frente do que o u
 ```kotlin
 Column(Modifier.fillMaxSize().imePadding()) {                          // teclado não cobre o campo
     LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-        items(state.mensagens, key = { it.id }) { msg -> BolhaMensagem(msg, onFonteClick) }
+        itemsIndexed(state.mensagens, key = { i, m -> m.id.ifEmpty { "local-$i" } }) { _, msg ->
+            BolhaMensagem(msg, onFonteClick)
+        }
         if (state.digitando) item(key = "digitando") {
             Text("Goianinho está digitando…", style = MaterialTheme.typography.bodySmall)
         }
     }
-    // chips: enabled = !state.enviando
-    // campo: OutlinedTextField(maxLines = 4, ...) + botão Enviar (enabled = !state.enviando) + botão voz
+    // chips: enabled = state.podeEnviar
+    // campo: OutlinedTextField(maxLines = 4, ...) + botão Enviar (enabled = state.podeEnviar) + botão voz
 }
 
 // BolhaMensagem: largura proporcional em vez de 300.dp fixo
@@ -535,7 +537,7 @@ val hora = msg.criadaEm?.let { formatarHora(it) } ?: "agora"
 ```
 
 - `LaunchedEffect(state.mensagens.size, state.digitando)` rola até o fim quando chega mensagem ou aparece o "digitando…".
-- Com `items(key = { it.id })` não há mais mensagens duplicadas — **desde que** o listener seja removido no `awaitClose`.
+- Com `itemsIndexed` e chave `m.id.ifEmpty { "local-$i" }` (a mensagem local ainda sem `id` não repete chave) não há mais mensagens duplicadas — **desde que** o listener seja removido no `awaitClose`.
 
 ---
 

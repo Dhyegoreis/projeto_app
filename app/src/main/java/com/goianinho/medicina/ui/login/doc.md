@@ -120,14 +120,14 @@ com/goianinho/medicina/
 
 Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (passo manual do líder):** médico de teste e horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
 
-**Estado da base (decisão B):** o líder entregou a base, mas **cada módulo migra o próprio código**. Hoje o `AppContainer` ainda cria `chatRepository = MensagemRepository()`, `documentoRepository = DocumentoRepository()` e `agendaRepository = AgendaRepository()` sem argumentos, e os módulos ainda usam `getInstance()` e `traduzirErroAuth`/`traduzirErroFirestore` (que continuam em `data/repository/`, intactos). Roteiro de migração do **seu** módulo, nesta ordem:
+**Estado da base:** a base está migrada. Hoje `chatRepository`, `documentoRepository` e `agendaRepository` recebem o `db` e são criados pelo `AppContainer`; nenhum repositório chama `getInstance()`. Os módulos usam `mensagemDeErro` e as constantes de `ui/comum/Mensagens.kt`. Roteiro de migração do **seu** módulo, nesta ordem:
 
 1. O construtor do seu repositório passa a receber `db` (e `auth`, no caso do `AuthRepository`) e deixa de chamar `getInstance()`.
 2. Troque **a sua própria linha** no `AppContainer` para passar `db` (só a sua; as dos outros módulos ficam como estão, para não gerar conflito).
 3. Crie a `Factory` da sua ViewModel (Padrão 1) e use `viewModel(factory = ...)` na tela.
 4. Troque `traduzirErroAuth`/`traduzirErroFirestore` por `mensagemDeErro` nas suas ViewModels.
 
-> **Módulo 1 (Login):** a linha `val authRepository = AuthRepository(auth, db)` do `AppContainer` **já está pronta** (forma final). O construtor do `AuthRepository` já aceita `(auth, db)`, mas ainda tem `getInstance()` como valor padrão. No PR de migração do Login: remova esses valores padrão (passo 1), crie a `Factory` e troque a criação da ViewModel (passo 3) e `traduzirErroAuth` por `mensagemDeErro` (passo 4).
+> **Módulo 1 (Login):** a linha `val authRepository = AuthRepository(auth, db)` do `AppContainer` **já está pronta** (forma final). O construtor do `AuthRepository` recebe `(auth, db)` sem valores padrão (já sem `getInstance()`). No PR de migração do Login: crie a `Factory` e troque a criação da ViewModel (passo 3) e `traduzirErroAuth` por `mensagemDeErro` (passo 4).
 
 > **Médico de teste:** `MEDICO_TESTE_ID` em `data/Constantes.kt` pode estar com o texto provisório `COLOQUE_AQUI_O_UID_DO_MEDICO_TESTE` até o líder criar o médico de teste. Se for o caso, o vínculo do paciente novo (RN-12) não funciona ainda; avise o líder.
 >
@@ -137,7 +137,7 @@ Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (pa
 
 ```kotlin
 // data/AppContainer.kt (líder)
-// Forma final, DEPOIS da migração dos 4 módulos. Hoje os repositórios de chat, documentos e agenda ainda são criados sem argumentos (o de chat ainda se chama MensagemRepository).
+// Forma atual: todos os repositórios recebem o `db` e são criados aqui.
 class AppContainer {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
