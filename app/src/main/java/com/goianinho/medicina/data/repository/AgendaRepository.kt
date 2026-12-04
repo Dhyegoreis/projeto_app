@@ -16,12 +16,8 @@ import kotlinx.coroutines.withTimeout
 /**
  * Único arquivo do Módulo 4 que fala com o Firebase.
  * Coleções "horarios" e "consultas" — ver doc.md desta pasta e seção 11 da documentação.
- *
- * `db` tem valor padrão só pra não quebrar quem ainda instancia esta classe sem
- * argumento (Módulo 1 e Módulo 2, antes de migrarem) — o AppContainer já passa o `db`
- * de verdade.
  */
-class AgendaRepository(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+class AgendaRepository(private val db: FirebaseFirestore) {
 
     // RF-24: horários livres do médico, num dia específico
     fun ouvirHorariosLivres(medicoId: String, data: String): Flow<List<Horario>> = callbackFlow {
