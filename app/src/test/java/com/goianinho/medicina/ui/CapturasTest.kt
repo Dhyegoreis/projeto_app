@@ -7,6 +7,11 @@ import com.goianinho.medicina.ui.chat.ChatMedicoFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatMedicoPreview
 import com.goianinho.medicina.ui.chat.ChatPacienteFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatPacientePreview
+import com.goianinho.medicina.ui.documentos.DocumentosAguardandoPreview
+import com.goianinho.medicina.ui.documentos.DocumentosConfirmadoPreview
+import com.goianinho.medicina.ui.documentos.DocumentosCorrigidoPreview
+import com.goianinho.medicina.ui.documentos.DocumentosFonte13Preview
+import com.goianinho.medicina.ui.documentos.DocumentosVazioPreview
 import com.goianinho.medicina.ui.home.BarraInferiorPreview
 import com.goianinho.medicina.ui.home.HomeMedicoFonte13Preview
 import com.goianinho.medicina.ui.home.HomeMedicoNomeLongoPreview
@@ -84,4 +89,20 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun chatMedicoFonte13() = captureRoboImage("build/outputs/roborazzi/07b-chat-medico-fonte1.3.png") { ChatMedicoFonte13Preview() }
+
+    @Test
+    fun documentosAguardando() = captureRoboImage("build/outputs/roborazzi/04-documentos.png") { DocumentosAguardandoPreview() }
+
+    @Test
+    fun documentosConfirmado() = captureRoboImage("build/outputs/roborazzi/04b-documentos-confirmado.png") { DocumentosConfirmadoPreview() }
+
+    @Test
+    fun documentosCorrigido() = captureRoboImage("build/outputs/roborazzi/04c-documentos-corrigido.png") { DocumentosCorrigidoPreview() }
+
+    @Test
+    fun documentosVazio() = captureRoboImage("build/outputs/roborazzi/04d-documentos-vazio.png") { DocumentosVazioPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun documentosFonte13() = captureRoboImage("build/outputs/roborazzi/04e-documentos-fonte1.3.png") { DocumentosFonte13Preview() }
 }

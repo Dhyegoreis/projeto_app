@@ -4,12 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -106,17 +107,34 @@ fun LinhaLista(
         padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         onClick = onClick
     ) {
-        Row(
+        // Layout próprio: o [fim] é medido primeiro, mas limitado para sobrar ao menos 96 dp ao título
+        Layout(
             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            inicio()
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.labelLarge, color = AzulNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+            content = {
+                Box { inicio() }
+                Column {
+                    Text(titulo, style = MaterialTheme.typography.labelLarge, color = AzulNoite, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = CinzaTexto)
+                }
+                Box { fim?.invoke() }
             }
-            fim?.invoke()
+        ) { medidas, constraints ->
+            val espaco = 12.dp.roundToPx()
+            val tituloMin = 96.dp.roundToPx()
+            val solto = constraints.copy(minWidth = 0, minHeight = 0)
+            val ini = medidas[0].measure(solto)
+            val temFim = fim != null
+            val maxFim = (constraints.maxWidth - ini.width - 2 * espaco - tituloMin).coerceAtLeast(0)
+            val fimP = medidas[2].measure(solto.copy(maxWidth = if (temFim) maxFim else 0))
+            val usadoFim = if (temFim) fimP.width + espaco else 0
+            val larguraTitulo = (constraints.maxWidth - ini.width - espaco - usadoFim).coerceAtLeast(0)
+            val tit = medidas[1].measure(solto.copy(maxWidth = larguraTitulo))
+            val altura = maxOf(ini.height, tit.height, fimP.height, constraints.minHeight)
+            layout(constraints.maxWidth, altura) {
+                ini.placeRelative(0, (altura - ini.height) / 2)
+                tit.placeRelative(ini.width + espaco, (altura - tit.height) / 2)
+                fimP.placeRelative(constraints.maxWidth - fimP.width, (altura - fimP.height) / 2)
+            }
         }
     }
 }

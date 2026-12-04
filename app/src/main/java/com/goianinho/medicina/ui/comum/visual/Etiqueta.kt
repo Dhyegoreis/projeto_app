@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.goianinho.medicina.data.model.StatusDocumento
 import com.goianinho.medicina.ui.theme.AlertaFundo
@@ -52,6 +53,7 @@ fun Etiqueta(texto: String, tipo: TipoEtiqueta, compacta: Boolean = false) {
         color = cor,
         maxLines = 1,
         softWrap = false,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .background(fundo, RoundedCornerShape(50))
             .padding(horizontal = if (compacta) 8.dp else 10.dp, vertical = if (compacta) 4.dp else 6.dp)
