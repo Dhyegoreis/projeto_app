@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class DocumentosRegrasTest {
     @Test fun foto_paisagem_reduz_pelo_lado_maior() = assertEquals(0.5f, escalaDaFoto(2560, 1440))
@@ -16,4 +17,13 @@ class DocumentosRegrasTest {
         assertTrue(cabeNoLimite(700_000))
         assertFalse(cabeNoLimite(700_001))
     }
+
+    @Test fun dados_com_nome_tipo_e_data() {
+        val data = Calendar.getInstance().apply { set(2026, Calendar.OCTOBER, 24, 9, 30) }.time
+        assertEquals("Exame.pdf · PDF · 24/10 às 09:30", dadosDoDocumento("Exame.pdf", "pdf", data))
+    }
+
+    @Test fun dados_sem_data_ainda() = assertEquals("Foto · IMAGEM", dadosDoDocumento("Foto", "imagem", null))
+
+    @Test fun dados_sem_nome_no_card() = assertEquals("PDF", dadosDoDocumento("Exame.pdf", "pdf", null, comNome = false))
 }

@@ -249,15 +249,15 @@ private fun RevisaoCard(
 @Composable
 fun FotoDoDocumento(documento: Documento) {
     if (documento.imagemBase64.isBlank()) {
-        // Sem foto: mostra os dados do documento
-        Text("${documento.nome} · ${documento.tipo.uppercase()}")
+        // Sem foto: mostra os dados do documento (nome, tipo e data — RF-23)
+        Text(dadosDoDocumento(documento))
         return
     }
     val bytes = remember(documento.id) {
         runCatching { Base64.decode(documento.imagemBase64, Base64.DEFAULT) }.getOrNull()
     }
     if (bytes == null) {
-        Text("Não foi possível abrir a foto. ${documento.nome} · ${documento.tipo.uppercase()}")
+        Text("Não foi possível abrir a foto. ${dadosDoDocumento(documento)}")
         return
     }
     var falhou by remember(documento.id) { mutableStateOf(false) }

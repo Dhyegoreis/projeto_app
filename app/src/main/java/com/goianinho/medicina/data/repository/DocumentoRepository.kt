@@ -23,13 +23,14 @@ class DocumentoRepository(private val db: FirebaseFirestore) {
         PontoResumo("Ponto relevante 3 extraído do exame", "pág. 2, linha 3")
     )
 
-    // Lista do paciente, atualizando em tempo real
-    fun ouvirDoPaciente(pacienteId: String, limite: Long = 20): Flow<List<Documento>> =
+    // Lista do paciente, atualizando em tempo real. RF-17: sem limite = todos os documentos;
+    // o Início e o Chat passam um limite porque só mostram os mais recentes.
+    fun ouvirDoPaciente(pacienteId: String, limite: Long? = null): Flow<List<Documento>> =
         callbackFlow {
-            val registro = col
+            val consulta = col
                 .whereEqualTo("pacienteId", pacienteId)
                 .orderBy("enviadoEm", Query.Direction.DESCENDING)
-                .limit(limite)
+            val registro = (if (limite != null) consulta.limit(limite) else consulta)
                 .addSnapshotListener { snapshot, erro ->
                     if (erro != null) {
                         close(erro)

@@ -232,7 +232,7 @@ private fun DocumentoCard(documento: Documento, nomeMedico: String, destaque: Bo
             )
 
             Spacer(Modifier.height(4.dp))
-            Text("Tipo: ${documento.tipo.uppercase()}", color = CinzaTexto)
+            Text(dadosDoDocumento(documento, comNome = false), color = CinzaTexto)
 
             Spacer(Modifier.height(8.dp))
             when (documento.status) {
