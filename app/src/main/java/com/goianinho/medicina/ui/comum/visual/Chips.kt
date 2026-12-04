@@ -2,7 +2,7 @@ package com.goianinho.medicina.ui.comum.visual
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -26,12 +26,12 @@ private fun ChipBase(texto: String, onClick: () -> Unit, altura: Dp, fundo: Colo
     Box(Modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         Surface(
             onClick = onClick,
-            modifier = Modifier.height(altura),
+            modifier = Modifier,
             shape = RoundedCornerShape(50),
             color = fundo,
             border = BorderStroke(1.dp, borda)
         ) {
-            Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.heightIn(min = altura).padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                 Text(texto, style = MaterialTheme.typography.labelMedium, color = cor, maxLines = 1)
             }
         }

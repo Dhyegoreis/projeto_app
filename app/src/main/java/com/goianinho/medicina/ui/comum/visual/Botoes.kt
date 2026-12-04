@@ -5,7 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,14 +51,14 @@ private fun BotaoBase(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(altura).alpha(if (enabled) 1f else 0.4f),
+        modifier = modifier.heightIn(min = altura).alpha(if (enabled) 1f else 0.4f),
         shape = RoundedCornerShape(14.dp),
         color = fundo,
         contentColor = corTexto,
         border = borda
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = altura).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {

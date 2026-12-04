@@ -15,7 +15,7 @@ import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.CorrigidoFundo
 import com.goianinho.medicina.ui.theme.CorrigidoTexto
 import com.goianinho.medicina.ui.theme.NeutroFundo
-import com.goianinho.medicina.ui.theme.VerdeClaro
+import com.goianinho.medicina.ui.theme.VerdeHalo
 import com.goianinho.medicina.ui.theme.VerdeEscuro
 
 enum class TipoEtiqueta { Alerta, Ok, Corrigido, Neutro }
@@ -34,7 +34,7 @@ fun etiquetaDoDocumento(status: String, visaoMedico: Boolean): Pair<String, Tipo
 fun Etiqueta(texto: String, tipo: TipoEtiqueta, compacta: Boolean = false) {
     val (fundo, cor) = when (tipo) {
         TipoEtiqueta.Alerta -> AlertaFundo to AlertaTexto
-        TipoEtiqueta.Ok -> VerdeClaro to VerdeEscuro
+        TipoEtiqueta.Ok -> VerdeHalo to VerdeEscuro
         TipoEtiqueta.Corrigido -> CorrigidoFundo to CorrigidoTexto
         TipoEtiqueta.Neutro -> NeutroFundo to CinzaTexto
     }
