@@ -149,12 +149,15 @@ class AgendaViewModel(
             flow {
                 emit(null)
                 val uid = auth.usuarioLogadoUid
-                emit(avaliarPerfilPaciente(uid, uid?.let { auth.buscarUsuario(it) }))
+                val usuario = uid?.let {
+                    auth.buscarUsuario(it)
+                        .onFailure { e -> Log.e("Goianinho", "buscar perfil da agenda falhou", e) }
+                }
+                emit(avaliarPerfilPaciente(uid, usuario))
+            }.catch { e ->
+                Log.e("Goianinho", "carregar perfil da agenda falhou", e)
+                emit(PerfilAgenda.Erro(mensagemDeErro(e)))
             }
-        }
-        .catch { e ->
-            Log.e("Goianinho", "carregar perfil da agenda falhou", e)
-            emit(PerfilAgenda.Erro(mensagemDeErro(e)))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
