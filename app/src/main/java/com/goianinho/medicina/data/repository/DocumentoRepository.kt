@@ -11,7 +11,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
 
 class DocumentoRepository(private val db: FirebaseFirestore) {
 
@@ -81,18 +80,15 @@ class DocumentoRepository(private val db: FirebaseFirestore) {
         status: String,
         medicoId: String,
         observacao: String
-    ): Result<Unit> = runCatching {
-        withTimeout(10_000) {
-            col.document(id).update(
-                mapOf(
-                    "status" to status,
-                    "observacao" to observacao,
-                    "confirmadoPor" to medicoId,
-                    "confirmadoEm" to FieldValue.serverTimestamp(),
-                    "apoioIA" to true // RN-06
-                )
-            ).await()
-        }
-        Unit
-    }
+    ): Result<Unit> = resultadoComTimeout(10_000) {
+        col.document(id).update(
+            mapOf(
+                "status" to status,
+                "observacao" to observacao,
+                "confirmadoPor" to medicoId,
+                "confirmadoEm" to FieldValue.serverTimestamp(),
+                "apoioIA" to true // RN-06
+            )
+        ).await()
+    }.map { }
 }
