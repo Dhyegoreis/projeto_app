@@ -76,13 +76,27 @@ fun HomePacienteScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // H-02: enquanto carrega, não mostra "vazio" nem "Olá, " sem nome
-    if (state.carregando) {
-        TelaCarregando()
-        return
+    // PH-01: o estado é selado. Erro de perfil/sessão ocupa a tela (PH-03); o outro perfil é só uma troca em andamento
+    val s = when (val st = state) {
+        is HomeUiState.Paciente -> st
+        is HomeUiState.Erro -> {
+            ErroDoInicio(
+                mensagem = st.mensagem,
+                onTentarDeNovo = viewModel::recarregar,
+                onSair = {
+                    viewModel.sair()
+                    onSair()
+                }
+            )
+            return
+        }
+        else -> {
+            TelaCarregando()
+            return
+        }
     }
 
-    val medico = state.nomeMedico
+    val medico = s.nomeMedico
     val textoAssistente = if (medico.isNotEmpty()) "Goianinho · assistente de ${nomeDoMedico(medico)}"   // H-04
     else "Goianinho · seu assistente"
 
@@ -100,9 +114,9 @@ fun HomePacienteScreen(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(state.dataHoje, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
+                    Text(s.dataHoje, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
                     Text(
-                        "Olá, ${state.nome}",
+                        "Olá, ${s.nome}",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = AzulNoite
@@ -114,8 +128,8 @@ fun HomePacienteScreen(
                 }) { Text("Sair", color = VerdePrincipal) }
             }
 
-            // H-03: erro no topo com "Tentar de novo"; o resto do painel continua visível
-            state.bloqueio?.let {
+            // PH-03: falha de UMA lista; "Tentar de novo" refaz tudo e o resto do painel continua visível
+            s.aviso?.let {
                 AvisoErro(it)
                 TextButton(onClick = viewModel::recarregar) { Text("Tentar de novo") }
             }
@@ -184,10 +198,10 @@ fun HomePacienteScreen(
                 }
             }
 
-            if (!state.temMedico) {
+            if (!s.temMedico) {
                 Text(ERRO_SEM_MEDICO, color = CinzaTexto)
             }
-            CardProximaConsulta(state.proximaConsulta, medico, onAbrirAgenda)
+            CardProximaConsulta(s.proximaConsulta, medico, onAbrirAgenda)
 
             Text(
                 "ACOMPANHAMENTO",
@@ -195,10 +209,10 @@ fun HomePacienteScreen(
                 fontWeight = FontWeight.Bold,
                 color = CinzaTexto
             )
-            if (state.documentos.isEmpty()) {
+            if (s.documentos.isEmpty()) {
                 Text("Você ainda não enviou documentos", color = CinzaTexto)   // RNF-05
             } else {
-                state.documentos.forEach { doc ->
+                s.documentos.forEach { doc ->
                     ItemDocumento(doc, onAbrirDocumentos)
                 }
             }

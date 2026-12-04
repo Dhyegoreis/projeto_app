@@ -19,9 +19,9 @@ import com.goianinho.medicina.ui.comum.comoCarga
 import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import com.goianinho.medicina.ui.comum.tickerDeUmMinuto
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -419,13 +419,6 @@ private val FORMATO_DIA_MES_BARRA = SimpleDateFormat("dd/MM", Locale.getDefault(
 private val FORMATO_DIA_MES = SimpleDateFormat("dd", Locale.getDefault())
 private val FORMATO_HORA = SimpleDateFormat("HH:mm", Locale.getDefault())
 private val FORMATO_DATA_HORA = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-
-private fun tickerDeUmMinuto(): Flow<Unit> = flow {
-    while (true) {
-        emit(Unit)
-        delay(60_000)
-    }
-}
 
 private fun proximosDias(quantidade: Int): List<DiaAgenda> {
     val calendario = Calendar.getInstance()

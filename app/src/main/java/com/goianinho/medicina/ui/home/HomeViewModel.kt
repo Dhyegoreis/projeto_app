@@ -9,49 +9,67 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.goianinho.medicina.GoianinhoApp
 import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Documento
+import com.goianinho.medicina.data.model.Usuario
 import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.data.repository.RespostasSimuladas
-import com.goianinho.medicina.ui.comum.consultaDoMomento
+import com.goianinho.medicina.ui.comum.Carga
 import com.goianinho.medicina.ui.comum.ERRO_PERFIL_INVALIDO
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
+import com.goianinho.medicina.ui.comum.comoCarga
+import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
-import com.goianinho.medicina.ui.comum.rotuloDaConsulta
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.ListenerRegistration
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import com.goianinho.medicina.ui.comum.tickerDeUmMinuto
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 // Estado das duas telas de Início (paciente e médico). O Início só lê (RN-10).
-data class HomeUiState(
-    val carregando: Boolean = true,     // H-02: só mostra "vazio" depois que a lista chegou
-    val perfil: String = "",            // "paciente" | "medico"
-    val nome: String = "",
-    val dataHoje: String = "",          // "Quinta, 23/10"
-    val nomeMedico: String = "",        // paciente: médico vinculado
-    val temMedico: Boolean = true,
-    val proximaConsulta: Consulta? = null,
-    val documentos: List<Documento> = emptyList(),
-    val consultasHoje: List<Consulta> = emptyList(),
-    val pendentes: List<Documento> = emptyList(),
-    val semResposta: Int = RespostasSimuladas.PACIENTES_SEM_RESPOSTA,
-    val proximaDoDia: Consulta? = null,
-    val rotuloProximaDoDia: String = "PRÓXIMA",   // "AGORA" | "PRÓXIMA"
-    val nomesPacientes: Map<String, String> = emptyMap(),
-    val bloqueio: String? = null        // erro: sessão, perfil ou listener (H-03: tem "Tentar de novo")
-)
+sealed interface HomeUiState {
+    data object Carregando : HomeUiState
+
+    // PH-03: erro de sessão/perfil. A tela mostra TelaErro no lugar do painel.
+    data class Erro(val mensagem: String) : HomeUiState
+
+    // `aviso`: falha de UMA lista (o resto do painel continua útil)
+    data class Paciente(
+        val nome: String,
+        val dataHoje: String,               // "Quinta, 23/10"
+        val nomeMedico: String,
+        val temMedico: Boolean,
+        val proximaConsulta: Consulta?,
+        val documentos: List<Documento>,
+        val aviso: String?
+    ) : HomeUiState
+
+    data class Medico(
+        val nome: String,
+        val dataHoje: String,
+        val consultasHoje: List<Consulta>,
+        val proximaDoDia: Consulta?,
+        val rotuloProximaDoDia: String,     // "AGORA" | "PRÓXIMA"
+        val pendentes: List<Documento>,
+        val semResposta: Int,
+        val nomesPacientes: Map<String, String>,
+        val aviso: String?
+    ) : HomeUiState
+}
 
 class HomeViewModel(
     private val auth: AuthRepository,
@@ -59,206 +77,127 @@ class HomeViewModel(
     private val agendaRepo: AgendaRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState(dataHoje = dataDeHoje()))
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    // H-03: "Tentar de novo" soma 1 e refaz o perfil e as listas
+    private val recarregar = MutableStateFlow(0)
 
-    private var listenerDocumentos: ListenerRegistration? = null
-    private var listenerConsulta: ListenerRegistration? = null
-    private var listenerPendentes: ListenerRegistration? = null
-    private var listenerConsultasDia: ListenerRegistration? = null
+    // H-05: a data só muda quando o dia vira
+    private val chaveDoDia: Flow<LocalDate> = tickerDeUmMinuto()
+        .map { LocalDate.now() }
+        .distinctUntilChanged()
 
-    private var relogio: Job? = null                       // H-05
-    private var diaAtual: LocalDate = LocalDate.now()      // H-05
-
-    private var consultasRecebidas: List<Consulta> = emptyList()
-
-    private val nomesPacientes = mutableMapOf<String, String>()
+    private val nomesPacientes = MutableStateFlow<Map<String, String>>(emptyMap())
     private val nomesEmBusca = mutableSetOf<String>()
 
-    // H-02: o painel só sai de "carregando" quando todas as listas do perfil chegaram
-    private val fontesQueChegaram = mutableSetOf<String>()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<HomeUiState> = recarregar
+        .flatMapLatest { carregarPerfil() }
+        .catch { e ->
+            Log.e("Goianinho", "Início falhou", e)
+            emit(HomeUiState.Erro(mensagemDeErro(e)))
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Carregando)
 
-    init {
-        carregar()
+    fun recarregar() { recarregar.update { it + 1 } }
+
+    fun sair() { auth.sair() }
+
+    // PH-03: falha do perfil/sessão vira Erro (tela própria); falha de uma lista vira `aviso` dentro do painel
+    private fun carregarPerfil(): Flow<HomeUiState> = flow {
+        emit(HomeUiState.Carregando)
+        val uid = auth.usuarioLogadoUid
+        if (uid.isNullOrBlank()) {
+            emit(HomeUiState.Erro(ERRO_SESSAO_EXPIRADA))
+            return@flow
+        }
+        val usuario = auth.buscarUsuario(uid).getOrElse { e ->
+            Log.e("Goianinho", "Início: falha ao buscar o perfil", e)
+            emit(HomeUiState.Erro(mensagemDeErro(e)))
+            return@flow
+        }
+        when (usuario.perfil) {
+            "paciente" -> emitAll(painelDoPaciente(uid, usuario))
+            "medico" -> emitAll(painelDoMedico(uid, usuario))
+            else -> emit(HomeUiState.Erro(ERRO_PERFIL_INVALIDO))
+        }
     }
 
-    // H-03: o que antes ficava no init agora pode ser repetido
-    private fun carregar() {
-        val logado = auth.usuarioLogadoUid
-        if (logado.isNullOrBlank()) {
-            _uiState.update {
-                it.copy(carregando = false, bloqueio = ERRO_SESSAO_EXPIRADA)
+    private fun nomeDoMedicoVinculado(medicoId: String): Flow<String> = flow {
+        emit(
+            if (medicoId.isBlank()) "" else auth.buscarUsuario(medicoId).map { it.nome }.getOrElse { e ->
+                Log.e("Goianinho", "Início: falha ao buscar o nome do médico", e)
+                ""
             }
-            return
-        }
-        viewModelScope.launch {
-            auth.buscarUsuario(logado).fold(
-                onSuccess = { usuario ->
-                    _uiState.update {
-                        it.copy(perfil = usuario.perfil, nome = usuario.nome, bloqueio = null)
-                    }
-                    when (usuario.perfil) {
-                        "medico" -> iniciarComoMedico(logado)
-                        "paciente" -> iniciarComoPaciente(logado, usuario.medicoId)
-                        else -> _uiState.update {
-                            it.copy(carregando = false, bloqueio = ERRO_PERFIL_INVALIDO)
-                        }
-                    }
-                },
-                onFailure = { e ->
-                    Log.e("Goianinho", "Início: falha ao buscar o perfil", e)
-                    _uiState.update { it.copy(carregando = false, bloqueio = mensagemDeErro(e)) }
-                }
+        )
+    }
+
+    private fun painelDoPaciente(uid: String, usuario: Usuario): Flow<HomeUiState> = combine(
+        documentoRepo.ouvirDoPaciente(uid, 5).comoCarga("ouvirDoPaciente"),
+        combine(agendaRepo.ouvirProximaConsulta(uid), tickerDeUmMinuto()) { lista, _ -> consultaDoMomento(lista) }
+            .comoCarga("ouvirProximaConsulta"),
+        chaveDoDia,
+        nomeDoMedicoVinculado(usuario.medicoId)
+    ) { documentos, proxima, dia, nomeMedico ->
+        if (algumaCarregando(documentos, proxima)) {
+            HomeUiState.Carregando
+        } else {
+            HomeUiState.Paciente(
+                nome = usuario.nome,
+                dataHoje = dataDeHoje(dia),
+                nomeMedico = nomeMedico,
+                temMedico = usuario.medicoId.isNotBlank(),
+                proximaConsulta = (proxima as? Carga.Pronto)?.valor,
+                documentos = (documentos as? Carga.Pronto)?.valor.orEmpty(),
+                aviso = avisoDasListas(documentos, proxima)
             )
-        }
+        } as HomeUiState
     }
 
-    // H-03: botão "Tentar de novo"
-    fun recarregar() {
-        pararTudo()
-        consultasRecebidas = emptyList()
-        fontesQueChegaram.clear()
-        _uiState.update { it.copy(carregando = true, bloqueio = null) }
-        carregar()
-    }
-
-    private fun iniciarComoPaciente(uid: String, medicoId: String) {
-        _uiState.update { it.copy(temMedico = medicoId.isNotBlank()) }
-        listenerDocumentos?.remove()
-        listenerDocumentos = documentoRepo.ouvirDoPaciente(uid, 5, onErro = ::mostrarErro) { lista ->
-            _uiState.update { it.copy(documentos = lista) }
-            fonteChegou("documentos", 2)
-        }
-        listenerConsulta?.remove()
-        listenerConsulta = agendaRepo.ouvirProximaConsulta(uid, onErro = ::mostrarErro) { consulta ->
-            _uiState.update { it.copy(proximaConsulta = consulta) }
-            fonteChegou("consulta", 2)
-        }
-        if (medicoId.isNotBlank()) {
-            viewModelScope.launch {
-                auth.buscarUsuario(medicoId).fold(
-                    onSuccess = { u -> _uiState.update { it.copy(nomeMedico = u.nome) } },
-                    onFailure = { e ->
-                        Log.e("Goianinho", "Início: falha ao buscar o nome do médico", e)
-                    }
-                )
-            }
-        }
-        iniciarRelogio(uid, ehMedico = false)
-    }
-
-    private fun iniciarComoMedico(uid: String) {
-        listenerPendentes?.remove()
-        listenerPendentes = documentoRepo.ouvirPendentes(uid, onErro = ::mostrarErro) { lista ->
-            _uiState.update { it.copy(pendentes = lista) }
-            lista.forEach { buscarNomePaciente(it.pacienteId) }
-            fonteChegou("pendentes", 2)
-        }
-        ouvirConsultasDoDia(uid)
-        iniciarRelogio(uid, ehMedico = true)
-    }
-
-    private fun ouvirConsultasDoDia(uid: String) {
-        listenerConsultasDia?.remove()
-        listenerConsultasDia = agendaRepo.ouvirConsultasDoDia(
-            uid, inicioDoDia(0), inicioDoDia(1), onErro = ::mostrarErro
-        ) { todas ->
-            consultasRecebidas = todas
-            recalcularConsultaDoDia()
-            todas.filter { it.status != "cancelada" }.forEach { buscarNomePaciente(it.pacienteId) }
-            fonteChegou("consultasDia", 2)
-        }
-    }
-
-    // H-05: roda a cada minuto. Se o dia mudou, atualiza a data e pede de novo as consultas do dia
-    private fun iniciarRelogio(uid: String, ehMedico: Boolean) {
-        relogio?.cancel()
-        relogio = viewModelScope.launch {
-            while (isActive) {
-                delay(60_000L)
-                val hoje = LocalDate.now()
-                if (hoje != diaAtual) {
-                    diaAtual = hoje
-                    _uiState.update { it.copy(dataHoje = dataDeHoje()) }
-                    if (ehMedico) ouvirConsultasDoDia(uid)
-                }
-                // Reavalia AGORA/PRÓXIMA com o passar do tempo, sem nova leitura
-                if (ehMedico) recalcularConsultaDoDia()
-            }
-        }
-    }
-
-    private fun recalcularConsultaDoDia() {
-        val lista = consultasRecebidas.filter { it.status != "cancelada" }
-        val agora = Date()
-        val proxima = consultaDoMomento(lista, agora)
-        _uiState.update {
-            it.copy(
-                consultasHoje = lista,
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun painelDoMedico(uid: String, usuario: Usuario): Flow<HomeUiState> = combine(
+        documentoRepo.ouvirPendentes(uid)
+            .onEach { lista -> lista.forEach { buscarNomePaciente(it.pacienteId) } }
+            .comoCarga("ouvirPendentes"),
+        chaveDoDia.flatMapLatest { dia ->
+            val (inicio, fim) = intervaloDoDia(dia)
+            agendaRepo.ouvirConsultasDoDia(uid, inicio, fim)
+                .onEach { lista -> lista.forEach { buscarNomePaciente(it.pacienteId) } }
+                .comoCarga("ouvirConsultasDoDia")
+        },
+        chaveDoDia,
+        tickerDeUmMinuto(),
+        nomesPacientes
+    ) { pendentes, consultas, dia, _, nomes ->
+        if (algumaCarregando(pendentes, consultas)) {
+            HomeUiState.Carregando
+        } else {
+            val hoje = (consultas as? Carga.Pronto)?.valor.orEmpty().filter { it.status != "cancelada" }
+            val (proxima, rotulo) = consultaDoDia(hoje, Date())   // AGORA/PRÓXIMA a cada tick
+            HomeUiState.Medico(
+                nome = usuario.nome,
+                dataHoje = dataDeHoje(dia),
+                consultasHoje = hoje,
                 proximaDoDia = proxima,
-                rotuloProximaDoDia = proxima?.let { c -> rotuloDaConsulta(c, agora) } ?: "PRÓXIMA"
+                rotuloProximaDoDia = rotulo,
+                pendentes = (pendentes as? Carga.Pronto)?.valor.orEmpty(),
+                semResposta = RespostasSimuladas.PACIENTES_SEM_RESPOSTA,
+                nomesPacientes = nomes,
+                aviso = avisoDasListas(pendentes, consultas)
             )
-        }
-    }
-
-    // H-02: marca qual lista já chegou; quando todas chegaram, sai do "carregando"
-    private fun fonteChegou(nome: String, total: Int) {
-        fontesQueChegaram += nome
-        if (fontesQueChegaram.size >= total) {
-            _uiState.update { it.copy(carregando = false) }
-        }
+        } as HomeUiState
     }
 
     // Cache de nomes com guarda de busca em andamento
     private fun buscarNomePaciente(id: String) {
-        if (id.isBlank() || nomesPacientes.containsKey(id) || id in nomesEmBusca) return
-        nomesEmBusca += id
+        if (id.isBlank() || nomesPacientes.value.containsKey(id) || !nomesEmBusca.add(id)) return
         viewModelScope.launch {
-            auth.buscarUsuario(id).fold(
-                onSuccess = { u ->
-                    nomesPacientes[id] = u.nome
-                    _uiState.update { it.copy(nomesPacientes = nomesPacientes.toMap()) }
-                },
-                onFailure = { e ->
-                    Log.e("Goianinho", "Início: falha ao buscar o nome do paciente", e)
-                }
-            )
+            auth.buscarUsuario(id).map { it.nome }
+                .onSuccess { nome -> nomesPacientes.update { it + (id to nome) } }
+                .onFailure { e -> Log.e("Goianinho", "Início: falha ao buscar o nome do paciente", e) }
             nomesEmBusca.remove(id)
         }
     }
 
-    private fun mostrarErro(mensagem: String) {
-        _uiState.update { it.copy(carregando = false, bloqueio = mensagem) }
-    }
 
-    private fun inicioDoDia(diasAFrente: Int): Timestamp {
-        val c = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, diasAFrente)
-        }
-        return Timestamp(c.time)
-    }
-
-    private fun pararTudo() {
-        relogio?.cancel()
-        listenerDocumentos?.remove()
-        listenerConsulta?.remove()
-        listenerPendentes?.remove()
-        listenerConsultasDia?.remove()
-    }
-
-    fun sair() {
-        pararTudo()
-        auth.sair()
-    }
-
-    override fun onCleared() {
-        pararTudo()
-        super.onCleared()
-    }
 
     companion object {
         val Factory = viewModelFactory {
@@ -268,15 +207,4 @@ class HomeViewModel(
             }
         }
     }
-}
-
-// "Quinta, 23/10"
-private fun dataDeHoje(): String {
-    val locale = Locale("pt", "BR")
-    val hoje = LocalDate.now()
-    val dia = hoje.dayOfWeek
-        .getDisplayName(java.time.format.TextStyle.FULL, locale)
-        .substringBefore("-")
-        .replaceFirstChar { it.titlecase(locale) }
-    return "$dia, ${hoje.format(DateTimeFormatter.ofPattern("dd/MM", locale))}"
 }

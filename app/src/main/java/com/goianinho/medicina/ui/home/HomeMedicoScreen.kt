@@ -64,10 +64,24 @@ fun HomeMedicoScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()   // L-12
     val hora = SimpleDateFormat("HH:mm", Locale("pt", "BR"))
 
-    // H-02: enquanto carrega, não mostra contadores 0 nem textos de "vazio"
-    if (state.carregando) {
-        TelaCarregando()
-        return
+    // PH-01: o estado é selado. Erro de perfil/sessão ocupa a tela (PH-03); o outro perfil é só uma troca em andamento
+    val s = when (val st = state) {
+        is HomeUiState.Medico -> st
+        is HomeUiState.Erro -> {
+            ErroDoInicio(
+                mensagem = st.mensagem,
+                onTentarDeNovo = viewModel::recarregar,
+                onSair = {
+                    viewModel.sair()
+                    onSair()
+                }
+            )
+            return
+        }
+        else -> {
+            TelaCarregando()
+            return
+        }
     }
 
     Box(
@@ -84,9 +98,9 @@ fun HomeMedicoScreen(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(state.dataHoje, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
+                    Text(s.dataHoje, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
                     Text(
-                        "${saudacaoDoMomento()}, ${nomeDoMedico(state.nome)}",   // H-04
+                        "${saudacaoDoMomento()}, ${nomeDoMedico(s.nome)}",   // H-04
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = AzulNoite
@@ -98,17 +112,17 @@ fun HomeMedicoScreen(
                 }) { Text("Sair", color = VerdePrincipal) }
             }
 
-            // H-03: erro no topo com "Tentar de novo"; o resto do painel continua visível
-            state.bloqueio?.let {
+            // PH-03: falha de UMA lista; "Tentar de novo" refaz tudo e o resto do painel continua visível
+            s.aviso?.let {
                 AvisoErro(it)
                 TextButton(onClick = viewModel::recarregar) { Text("Tentar de novo") }
             }
 
             // Contadores
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Contador(state.consultasHoje.size, "consultas hoje", Branco, AzulNoite, Modifier.weight(1f))
-                Contador(state.pendentes.size, "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f))
-                Contador(state.semResposta, "sem resposta", Branco, AzulNoite, Modifier.weight(1f))
+                Contador(s.consultasHoje.size, "consultas hoje", Branco, AzulNoite, Modifier.weight(1f))
+                Contador(s.pendentes.size, "para revisar", AlertaFundo, AlertaTexto, Modifier.weight(1f))
+                Contador(s.semResposta, "sem resposta", Branco, AzulNoite, Modifier.weight(1f))
             }
 
             // Próxima consulta
@@ -118,20 +132,20 @@ fun HomeMedicoScreen(
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val proxima = state.proximaDoDia
+                    val proxima = s.proximaDoDia
                     val data = proxima?.dataHora?.toDate()
                     if (proxima == null || data == null) {
                         Text(
-                            if (state.consultasHoje.isNotEmpty()) "Nenhuma consulta restante hoje." else "Nenhuma consulta marcada",
+                            if (s.consultasHoje.isNotEmpty()) "Nenhuma consulta restante hoje." else "Nenhuma consulta marcada",
                             color = Branco,
                             fontWeight = FontWeight.Bold
                         )
                     } else {
-                        val paciente = state.nomesPacientes[proxima.pacienteId].orEmpty().ifEmpty { "Paciente" }
+                        val paciente = s.nomesPacientes[proxima.pacienteId].orEmpty().ifEmpty { "Paciente" }
                         // H-08: só habilita "Ver briefing" se este paciente tem resumo pendente
-                        val temPendencia = state.pendentes.any { it.pacienteId == proxima.pacienteId }
+                        val temPendencia = s.pendentes.any { it.pacienteId == proxima.pacienteId }
                         Text(
-                            "${state.rotuloProximaDoDia} · ${hora.format(data)}",
+                            "${s.rotuloProximaDoDia} · ${hora.format(data)}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = Branco
@@ -185,11 +199,11 @@ fun HomeMedicoScreen(
                     Text("Ver todas", color = VerdePrincipal, fontWeight = FontWeight.Bold)
                 }
             }
-            if (state.pendentes.isEmpty()) {
+            if (s.pendentes.isEmpty()) {
                 Text("Nada precisa de você agora", color = CinzaTexto)   // RNF-05
             } else {
-                state.pendentes.take(3).forEach { doc ->
-                    val paciente = state.nomesPacientes[doc.pacienteId].orEmpty().ifEmpty { "Paciente" }
+                s.pendentes.take(3).forEach { doc ->
+                    val paciente = s.nomesPacientes[doc.pacienteId].orEmpty().ifEmpty { "Paciente" }
                     ItemPendente("Revisar ${doc.nome} · $paciente", "Aguardando sua confirmação", AlertaTexto, onAbrirRevisoes)
                 }
             }
