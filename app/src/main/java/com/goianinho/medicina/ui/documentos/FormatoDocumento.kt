@@ -8,6 +8,18 @@ import java.util.Locale
 private fun mesmoDia(a: Calendar, b: Calendar) =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
+/** "hoje" ou "ontem" (por dia de calendário) quando [data] cai num deles; senão null. */
+internal fun hojeOuOntem(data: Date, agora: Date): String? {
+    val dia = Calendar.getInstance().apply { time = data }
+    val hoje = Calendar.getInstance().apply { time = agora }
+    val ontem = Calendar.getInstance().apply { time = agora; add(Calendar.DAY_OF_YEAR, -1) }
+    return when {
+        mesmoDia(dia, hoje) -> "hoje"
+        mesmoDia(dia, ontem) -> "ontem"
+        else -> null
+    }
+}
+
 /**
  * Subtítulo do documento (§4.4): card aberto "Enviado hoje · PDF" / "Enviado ontem · PDF" /
  * "Enviado em 12/09 · PDF"; linha de ANTERIORES ([linhaAnterior]) "12/09 · PDF".
@@ -19,13 +31,6 @@ internal fun subtituloDocumento(tipo: String, enviadoEm: Date?, agora: Date, lin
     val diaMes = SimpleDateFormat("dd/MM", Locale("pt", "BR")).format(enviadoEm)
     if (linhaAnterior) return "$diaMes · $tipoMaiusculo"
 
-    val envio = Calendar.getInstance().apply { time = enviadoEm }
-    val hoje = Calendar.getInstance().apply { time = agora }
-    val ontem = Calendar.getInstance().apply { time = agora; add(Calendar.DAY_OF_YEAR, -1) }
-    val quando = when {
-        mesmoDia(envio, hoje) -> "hoje"
-        mesmoDia(envio, ontem) -> "ontem"
-        else -> "em $diaMes"
-    }
+    val quando = hojeOuOntem(enviadoEm, agora) ?: "em $diaMes"
     return "Enviado $quando · $tipoMaiusculo"
 }

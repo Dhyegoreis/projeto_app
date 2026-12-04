@@ -34,4 +34,14 @@ class AbasRevisaoTest {
     @Test fun selecaoQueSumiuVaiParaPrimeira() = assertEquals("b", abaValida("a", listOf(AbaRevisao("b", "B"), AbaRevisao("c", "C"))))
     @Test fun selecaoQueExisteFica() = assertEquals("c", abaValida("c", listOf(AbaRevisao("b", "B"), AbaRevisao("c", "C"))))
     @Test fun semAbasNulo() = assertNull(abaValida("a", emptyList()))
+
+    private fun em(dia: Int, hhmm: String) = Calendar.getInstance().apply {
+        val (h, m) = hhmm.split(":").map { it.toInt() }
+        set(2026, Calendar.DECEMBER, dia, h, m, 0)
+    }.time
+
+    @Test fun enviadoHoje() = assertEquals("hoje, 07:42", quandoEnviado(em(4, "07:42"), em(4, "20:00")))
+    @Test fun enviadoOntemMesmoPassadoDe24h() = assertEquals("ontem, 07:42", quandoEnviado(em(3, "07:42"), em(4, "07:00")))
+    @Test fun enviadoAntes() = assertEquals("01/12, 07:42", quandoEnviado(em(1, "07:42"), em(4, "07:00")))
+    @Test fun enviadoSemData() = assertEquals("", quandoEnviado(null, em(4, "07:00")))
 }

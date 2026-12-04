@@ -86,11 +86,6 @@ internal fun quandoEnviado(enviadoEm: Date?, agora: Date): String {
     if (enviadoEm == null) return ""
     val loc = Locale("pt", "BR")
     val hora = SimpleDateFormat("HH:mm", loc).format(enviadoEm)
-    val dia = SimpleDateFormat("yyyyMMdd", loc)
-    val ontem = Date(agora.time - 24 * 60 * MILIS_POR_MINUTO)
-    return when (dia.format(enviadoEm)) {
-        dia.format(agora) -> "hoje, $hora"
-        dia.format(ontem) -> "ontem, $hora"
-        else -> "${SimpleDateFormat("dd/MM", loc).format(enviadoEm)}, $hora"
-    }
+    val dia = hojeOuOntem(enviadoEm, agora) ?: SimpleDateFormat("dd/MM", loc).format(enviadoEm)
+    return "$dia, $hora"
 }

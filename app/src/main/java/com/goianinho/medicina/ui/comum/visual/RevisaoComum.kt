@@ -47,15 +47,18 @@ fun AbaPaciente(rotulo: String, selecionada: Boolean, onClick: () -> Unit) {
         border = if (selecionada) null else BorderStroke(1.dp, CinzaBorda)
     ) {
         Box(Modifier.widthIn(max = 260.dp).heightIn(min = 34.dp).padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-            Text(
-                rotulo,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selecionada) FontWeight.Bold else FontWeight.SemiBold
-                ),
-                color = if (selecionada) Branco else AzulNoite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            // "Nome · hh:mm": só o nome é cortado; a hora nunca
+            val corte = rotulo.lastIndexOf(" · ")
+            val nome = if (corte >= 0) rotulo.substring(0, corte) else rotulo
+            val hora = if (corte >= 0) rotulo.substring(corte) else ""
+            val estilo = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selecionada) FontWeight.Bold else FontWeight.SemiBold
             )
+            val cor = if (selecionada) Branco else AzulNoite
+            Row {
+                Text(nome, style = estilo, color = cor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (hora.isNotEmpty()) Text(hora, style = estilo, color = cor, maxLines = 1, softWrap = false)
+            }
         }
     }
 }

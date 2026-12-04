@@ -98,11 +98,14 @@ class RevisaoViewModel(
                 _uiState.map { it.documentos to it.nomesPacientes }.distinctUntilChanged(),
                 consultasHoje,
                 tickerDeUmMinuto()
-            ) { (documentos, nomes), consultas, _ -> abasDaRevisao(documentos, nomes, consultas, Date()) }
-                .collect { abas ->
-                    _uiState.update { it.copy(abas = abas, abaSelecionada = abaValida(it.abaSelecionada, abas)) }
-                }
+            ) { _, _, _ -> }
+                .collect { _uiState.update { it.comAbas() } }
         }
+    }
+
+    private fun RevisaoUiState.comAbas(): RevisaoUiState {
+        val novas = abasDaRevisao(documentos, nomesPacientes, consultasHoje.value, Date())
+        return copy(abas = novas, abaSelecionada = abaValida(abaSelecionada, novas))
     }
 
     fun selecionarAba(pacienteId: String) {
@@ -160,7 +163,8 @@ class RevisaoViewModel(
                 }
             }
             .collect { documentos ->
-                _uiState.update { it.copy(documentos = documentos, carregando = false) }
+                // abas e seleção saem no mesmo update dos documentos: sem quadro com aba vazia
+                _uiState.update { it.copy(documentos = documentos, carregando = false).comAbas() }
                 documentos.forEach { buscarNomePaciente(it.pacienteId) }
             }
     }

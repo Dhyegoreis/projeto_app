@@ -284,6 +284,7 @@ private fun RevisaoCard(
 @Composable
 private fun LinhaRevisado(documento: Documento, pacienteNome: String, onAbrir: () -> Unit) {
     val (texto, tipo) = etiquetaDoDocumento(documento.status, visaoMedico = true)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     LinhaLista(
         titulo = documento.nome,
         subtitulo = "${pacienteNome.ifEmpty { "…" }} · " +
@@ -297,6 +298,10 @@ private fun LinhaRevisado(documento: Documento, pacienteNome: String, onAbrir: (
         },
         fim = { Etiqueta(texto, tipo) }
     )
+    if (documento.observacao.isNotBlank()) {
+        TextoApoio("Observação: ${documento.observacao}", Modifier.padding(horizontal = 16.dp))
+    }
+    }
 }
 
 // ---------- Previews (dados do protótipo) ----------
@@ -327,7 +332,7 @@ private fun revisados() = listOf(
     Documento(id = "h1", pacienteId = "p2", nome = "Ultrassom abdominal", tipo = "pdf", status = StatusDocumento.CONFIRMADO,
         enviadoEm = Timestamp(Date(1757678400000))),
     Documento(id = "h2", pacienteId = "p3", nome = "Receita (foto)", tipo = "imagem", status = StatusDocumento.CORRIGIDO,
-        enviadoEm = Timestamp(Date(1756814400000)))
+        enviadoEm = Timestamp(Date(1756814400000)), observacao = "Repetir o exame em 30 dias.")
 )
 
 private val NOMES = mapOf("p1" to "Ana Souza", "p2" to "Carlos Lima", "p3" to "Marina Alves")
