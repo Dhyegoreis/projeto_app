@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.StatusDocumento
 import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.theme.AlertaFundo
 import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.Branco
@@ -268,7 +269,7 @@ private fun DocumentoCard(documento: Documento, nomeMedico: String, destaque: Bo
                             else -> if (nomeMedico.isBlank()) {
                                 "Aguardando revisão do seu médico"
                             } else {
-                                "Aguardando revisão do Dr. $nomeMedico"
+                                "Aguardando revisão do ${nomeDoMedico(nomeMedico)}"
                             }
                         }
                     )
