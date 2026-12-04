@@ -21,13 +21,11 @@ import com.goianinho.medicina.ui.comum.consultaDoMomento
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -263,7 +261,7 @@ class AgendaViewModel(
             }
 
     private val pendentesFlow: Flow<Set<String>?> =
-        ouvirPendentesComoFlow(documentoRepo, auth.usuarioLogadoUid.orEmpty())
+        documentoRepo.ouvirPendentes(auth.usuarioLogadoUid.orEmpty())
             .map<List<Documento>, Set<String>?> { lista -> lista.map { it.pacienteId }.toSet() }
             .catch { e ->
                 Log.e("Goianinho", "ouvirPendentes falhou", e)
@@ -485,16 +483,3 @@ private fun horarioAindaValeAPena(h: HorarioUi, diaConsultado: String): Boolean 
 // A-10: plural correto
 fun rotuloDeConsultas(quantidade: Int): String =
     if (quantidade == 1) "1 consulta" else "$quantidade consultas"
-
-// Adaptador (decisão combinada com você): embrulha a função antiga em callback do
-// Módulo 3 num Flow, sem mexer no arquivo dele. Quando o Módulo 3 migrar
-// ouvirPendentes para Flow nativo, troque esta chamada por documentoRepo.ouvirPendentes(medicoId) direto.
-private fun ouvirPendentesComoFlow(repo: DocumentoRepository, medicoId: String): Flow<List<Documento>> =
-    callbackFlow {
-        val registro = repo.ouvirPendentes(
-            medicoId = medicoId,
-            onErro = { mensagem -> close(RuntimeException(mensagem)) },
-            onMudou = { lista -> trySend(lista) }
-        )
-        awaitClose { registro.remove() }
-    }
