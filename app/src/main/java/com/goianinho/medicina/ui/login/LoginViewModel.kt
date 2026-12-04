@@ -113,7 +113,9 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
                         "Sua conta é de ${if (u.perfil == "medico") "médico" else "paciente"}."
                     else null
                     _uiState.update {
-                        it.copy(carregando = false, perfilLogado = u.perfil, avisoPerfil = aviso)
+                        // PL-01: carregando continua true até navegar; a tela sai do back stack
+                        // (popUpTo inclusive) e a ViewModel nova volta com carregando = false
+                        it.copy(perfilLogado = u.perfil, avisoPerfil = aviso)
                     }
                 },
                 onFailure = { e ->
