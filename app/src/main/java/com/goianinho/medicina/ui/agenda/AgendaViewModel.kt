@@ -301,7 +301,7 @@ class AgendaViewModel(
         val proximas = ordenadas.filter { it !== atual }.map { consulta ->
             ConsultaProximaUi(
                 hora = consulta.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                pacienteNome = nomes[consulta.pacienteId] ?: "Paciente",
+                pacienteNome = nomes[consulta.pacienteId]?.takeIf { it.isNotBlank() } ?: "Paciente",
                 resumoPendente = comPendencia?.contains(consulta.pacienteId) ?: false,
                 dicaEngajamento = DICA_ENGAJAMENTO
             )
@@ -311,7 +311,7 @@ class AgendaViewModel(
             consultaAtual = atual?.let {
                 ConsultaAtualUi(
                     hora = it.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                    pacienteNome = nomes[it.pacienteId] ?: "Paciente",
+                    pacienteNome = nomes[it.pacienteId]?.takeIf { n -> n.isNotBlank() } ?: "Paciente",
                     resumoPendente = comPendencia?.contains(it.pacienteId) ?: false,
                     briefing = briefingDaConsulta(comPendencia?.contains(it.pacienteId))
                 )
