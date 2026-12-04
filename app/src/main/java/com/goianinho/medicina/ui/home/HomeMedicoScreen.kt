@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.R
 import com.goianinho.medicina.ui.comum.AvisoErro
-import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.comum.saudacaoDoMomento
 import com.goianinho.medicina.ui.theme.AlertaFundo
@@ -78,7 +77,7 @@ fun HomeMedicoScreen(
             return
         }
         else -> {
-            TelaCarregando()
+            CarregandoDoInicio(onSair)
             return
         }
     }

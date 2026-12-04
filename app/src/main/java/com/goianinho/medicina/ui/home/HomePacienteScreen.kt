@@ -1,6 +1,5 @@
 package com.goianinho.medicina.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,7 +42,6 @@ import com.goianinho.medicina.data.model.StatusDocumento
 import com.goianinho.medicina.ui.comum.AVISO_VOZ
 import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
 import com.goianinho.medicina.ui.comum.AvisoErro
-import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.nomeDoMedico
 import com.goianinho.medicina.ui.comum.visual.AvatarGoianinho
 import com.goianinho.medicina.ui.comum.visual.CabecalhoTela
@@ -59,6 +55,7 @@ import com.goianinho.medicina.ui.comum.visual.EstiloAvatar
 import com.goianinho.medicina.ui.comum.visual.LinhaLista
 import com.goianinho.medicina.ui.comum.visual.RotuloSecao
 import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
+import com.goianinho.medicina.ui.comum.visual.TextoLink
 import com.goianinho.medicina.ui.theme.AlertaFundo
 import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.AzulNoite
@@ -101,7 +98,7 @@ fun HomePacienteScreen(
             return
         }
         else -> {
-            TelaCarregando()
+            CarregandoDoInicio(onSair)
             return
         }
     }
@@ -153,7 +150,7 @@ internal fun HomePacienteConteudo(
             s.aviso?.let { AvisoErro(it, onTentarDeNovo = onTentarDeNovo) }
 
             // Card do Goianinho
-            CardDestaque(Destaque.Verde) {
+            CardDestaque(Destaque.Verde, Modifier.clickable(onClick = onAbrirChat)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -220,7 +217,7 @@ internal fun HomePacienteConteudo(
 
             RotuloSecao("Acompanhamento")
             if (s.documentosFalhou) {
-                Text("–", color = CinzaTexto)   // PH-03: falhou, não afirma "nenhum documento"
+                Text("–", style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)   // PH-03: falhou, não afirma "nenhum documento"
             } else if (s.documentos.isEmpty()) {
                 Text("Você ainda não enviou documentos", style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)   // RNF-05
             } else {
@@ -246,12 +243,7 @@ private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: St
         CardBase(Modifier.fillMaxWidth(), onClick = onClick) {
             // PH-03: falhou, não afirma "sem consultas"
             Text(if (falhou) "–" else "Você não tem consultas marcadas", style = MaterialTheme.typography.bodyMedium, color = CinzaTexto)
-            Text(
-                "Marcar consulta",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = VerdePrincipal,
-                modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)
-            )
+            TextoLink("Marcar consulta", onClick)
         }
     } else {
         val locale = Locale("pt", "BR")
@@ -276,11 +268,7 @@ private fun CardProximaConsulta(consulta: Consulta?, falhou: Boolean, medico: St
                         color = CinzaTexto
                     )
                 }
-                Text(
-                    "Ver",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = VerdePrincipal
-                )
+                TextoLink("Ver")
             }
         }
     }

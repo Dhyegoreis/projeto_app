@@ -148,3 +148,12 @@ fun CaixaData(diaSemana: String, dia: String) {
         Text(dia, style = MaterialTheme.typography.titleLarge, color = VerdeEscuro)
     }
 }
+
+/** Link de texto 14/700 [VerdePrincipal]; clicável com alvo de toque de 48 dp. */
+@Composable
+fun TextoLink(texto: String, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    val base = if (onClick != null) modifier.heightIn(min = 48.dp).clickable(onClick = onClick) else modifier
+    Box(base, contentAlignment = Alignment.CenterStart) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = VerdePrincipal)
+    }
+}
