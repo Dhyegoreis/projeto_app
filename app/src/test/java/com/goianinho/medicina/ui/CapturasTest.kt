@@ -3,6 +3,10 @@ package com.goianinho.medicina.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goianinho.medicina.ui.comum.visual.PreviewComponentes
+import com.goianinho.medicina.ui.chat.ChatMedicoFonte13Preview
+import com.goianinho.medicina.ui.chat.ChatMedicoPreview
+import com.goianinho.medicina.ui.chat.ChatPacienteFonte13Preview
+import com.goianinho.medicina.ui.chat.ChatPacientePreview
 import com.goianinho.medicina.ui.home.BarraInferiorPreview
 import com.goianinho.medicina.ui.home.HomeMedicoFonte13Preview
 import com.goianinho.medicina.ui.home.HomeMedicoNomeLongoPreview
@@ -66,4 +70,18 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun inicioMedicoFonte13() = captureRoboImage("build/outputs/roborazzi/06d-inicio-medico-fonte1.3.png") { HomeMedicoFonte13Preview() }
+
+    @Test
+    fun chatPaciente() = captureRoboImage("build/outputs/roborazzi/03-chat-paciente.png") { ChatPacientePreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun chatPacienteFonte13() = captureRoboImage("build/outputs/roborazzi/03b-chat-paciente-fonte1.3.png") { ChatPacienteFonte13Preview() }
+
+    @Test
+    fun chatMedico() = captureRoboImage("build/outputs/roborazzi/07-chat-medico.png") { ChatMedicoPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun chatMedicoFonte13() = captureRoboImage("build/outputs/roborazzi/07b-chat-medico-fonte1.3.png") { ChatMedicoFonte13Preview() }
 }
