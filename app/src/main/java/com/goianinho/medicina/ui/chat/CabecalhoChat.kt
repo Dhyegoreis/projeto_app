@@ -2,7 +2,9 @@ package com.goianinho.medicina.ui.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,10 +52,11 @@ private fun LinhaCabecalho(
     onSair: () -> Unit,
     comOnline: Boolean
 ) {
+    Box(Modifier.fillMaxWidth().background(fundo), contentAlignment = Alignment.TopCenter) {
     Row(
         modifier = Modifier
+            .widthIn(max = 600.dp)   // RNF-04
             .fillMaxWidth()
-            .background(fundo)
             .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -65,5 +68,6 @@ private fun LinhaCabecalho(
         }
         if (comOnline) Etiqueta("Online", TipoEtiqueta.Online)
         BotaoSair(onSair, tint = if (comOnline) CinzaTexto else Branco)
+    }
     }
 }

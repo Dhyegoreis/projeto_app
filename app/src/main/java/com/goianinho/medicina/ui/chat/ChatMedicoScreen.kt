@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -111,13 +112,15 @@ internal fun ChatMedicoConteudo(
                 TelaErro(state.erroFatal, onTentarDeNovo = onTentarDeNovo)
             } else {
                 Column(Modifier.fillMaxWidth().background(Branco)) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),   // RNF-04
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Contador(state.consultasHoje?.toString() ?: "–", "consultas hoje", compacto = true, modifier = Modifier.weight(1f))
                         Contador(state.paraRevisar?.toString() ?: "–", "para revisar", alerta = true, compacto = true, modifier = Modifier.weight(1f))
                         Contador(state.semResposta.toString(), "sem resposta", compacto = true, modifier = Modifier.weight(1f))
+                    }
                     }
                     HorizontalDivider(color = BordaCard)
                 }

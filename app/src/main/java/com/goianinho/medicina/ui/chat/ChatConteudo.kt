@@ -1,7 +1,9 @@
 package com.goianinho.medicina.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -74,7 +77,8 @@ fun ChatConteudo(
         if (tecladoVisivel && total > 0) listState.scrollToItem(total - 1)
     }
 
-    Column(modifier.fillMaxSize().imePadding()) {
+    Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {   // RNF-04
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -121,5 +125,6 @@ fun ChatConteudo(
             corEnviar = corEnviar,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)
         )
+    }
     }
 }

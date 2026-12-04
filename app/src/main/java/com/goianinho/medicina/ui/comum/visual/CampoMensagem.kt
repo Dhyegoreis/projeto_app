@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.goianinho.medicina.R
 import com.goianinho.medicina.ui.theme.AzulNoite
@@ -59,7 +61,7 @@ fun CampoMensagem(
             maxLines = 4,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = AzulNoite),
             cursorBrush = SolidColor(VerdePrincipal),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = "Mensagem" },
             decorationBox = { campo ->
                 Box(
                     modifier = Modifier
