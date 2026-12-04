@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,11 +47,12 @@ private fun BotaoBase(
     fundo: Color,
     corTexto: Color,
     borda: BorderStroke?,
-    peso: FontWeight
+    peso: FontWeight,
+    carregando: Boolean = false
 ) {
     Surface(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && !carregando,
         modifier = modifier.heightIn(min = altura).alpha(if (enabled) 1f else 0.4f),
         shape = RoundedCornerShape(14.dp),
         color = fundo,
@@ -62,10 +64,12 @@ private fun BotaoBase(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (icone != null) {
+            if (carregando) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = Branco, strokeWidth = 2.dp)
+            } else if (icone != null) {
                 Icon(painterResource(icone), contentDescription = null, modifier = Modifier.size(18.dp))
             }
-            Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontWeight = peso), maxLines = 2)
+            if (!carregando) Text(texto, style = MaterialTheme.typography.labelLarge.copy(fontWeight = peso), maxLines = 2)
         }
     }
 }
@@ -74,8 +78,8 @@ private fun BotaoBase(
 @Composable
 fun BotaoPrimario(
     texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    @DrawableRes icone: Int? = null, altura: Dp = 52.dp
-) = BotaoBase(texto, onClick, modifier, enabled, icone, altura, VerdePrincipal, Branco, null, FontWeight.Bold)
+    @DrawableRes icone: Int? = null, altura: Dp = 52.dp, carregando: Boolean = false
+) = BotaoBase(texto, onClick, modifier, enabled, icone, altura, VerdePrincipal, Branco, null, FontWeight.Bold, carregando)
 
 /** Ação principal da visão do médico / confirmação: [AzulNoite]. */
 @Composable

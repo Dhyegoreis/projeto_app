@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +34,8 @@ internal fun SeletorPerfil(
         Modifier
             .fillMaxWidth()
             .background(SegmentoFundo, RoundedCornerShape(14.dp))
-            .padding(5.dp),
+            .padding(5.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         listOf("paciente" to "Paciente", "medico" to "Médico").forEach { (valor, rotulo) ->

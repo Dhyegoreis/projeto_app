@@ -58,6 +58,9 @@ import com.goianinho.medicina.ui.comum.TelaErro
 import com.goianinho.medicina.ui.comum.visual.BotaoContorno
 import com.goianinho.medicina.ui.comum.visual.BotaoPrimario
 import com.goianinho.medicina.ui.comum.visual.CampoComRotulo
+import com.goianinho.medicina.ui.comum.visual.LogoGoianinho
+import com.goianinho.medicina.ui.comum.visual.RodapeLink
+import com.goianinho.medicina.ui.comum.visual.TituloESubtitulo
 import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
 import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.AzulNoite
@@ -197,41 +200,11 @@ internal fun LoginConteudo(
     }
 }
 
-/** Logo do protótipo: 56 dp, raio 18, anel externo de 6 dp [VerdeHalo], ícone 28 dp. */
-@Composable
-internal fun LogoGoianinho() {
-    Box(
-        Modifier
-            .size(56.dp)
-            .drawBehind {                                    // anel de 6 dp por fora (box-shadow do protótipo)
-                val anel = 6.dp.toPx()
-                drawRoundRect(
-                    VerdeHalo,
-                    topLeft = Offset(-anel, -anel),
-                    size = Size(size.width + 2 * anel, size.height + 2 * anel),
-                    cornerRadius = CornerRadius(18.dp.toPx() + anel)
-                )
-            }
-            .background(VerdePrincipal, RoundedCornerShape(18.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(painterResource(R.drawable.ic_goianinho), contentDescription = null, tint = Branco, modifier = Modifier.size(28.dp))
-    }
-}
-
-@Composable
-internal fun TituloEsubtitulo(titulo: String, subtitulo: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(titulo, style = MaterialTheme.typography.displaySmall, color = AzulNoite)
-        Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
-    }
-}
-
 @Composable
 private fun CabecalhoLogin() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         LogoGoianinho()
-        TituloEsubtitulo(
+        TituloESubtitulo(
             "Seu cuidado, organizado por quem conversa com você.",
             "Entre para falar com seu assistente e seu médico."
         )
@@ -286,7 +259,8 @@ private fun FormularioLogin(
             state.erroGeral?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AlertaTexto) }
             state.mensagem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = VerdePrincipal) }
             BotaoPrimario(
-                texto = if (state.carregando) "Entrando…" else "Entrar",
+                texto = "Entrar",
+                carregando = state.carregando,
                 onClick = onEntrar,
                 enabled = !state.carregando,
                 modifier = Modifier.fillMaxWidth()
@@ -299,22 +273,6 @@ private fun FormularioLogin(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-    }
-}
-
-/** Rodapé "Pergunta **Ação**" centralizado (14, ação em negrito verde), alvo de toque ≥ 48 dp. */
-@Composable
-internal fun RodapeLink(pergunta: String, acao: String, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(pergunta, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto, textAlign = TextAlign.Center)
-        Text(acao, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = VerdePrincipal)
     }
 }
 

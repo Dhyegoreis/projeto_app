@@ -28,6 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.ui.comum.visual.BotaoPrimario
 import com.goianinho.medicina.ui.comum.visual.CampoComRotulo
+import com.goianinho.medicina.ui.comum.visual.LogoGoianinho
+import com.goianinho.medicina.ui.comum.visual.RodapeLink
+import com.goianinho.medicina.ui.comum.visual.TituloESubtitulo
 import com.goianinho.medicina.ui.theme.AlertaTexto
 import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.FundoApp
@@ -89,7 +92,7 @@ internal fun CadastroConteudo(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     LogoGoianinho()
-                    TituloEsubtitulo("Crie sua conta", "Leva menos de um minuto.")
+                    TituloESubtitulo("Crie sua conta")
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,7 +120,8 @@ internal fun CadastroConteudo(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.erroGeral?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AlertaTexto) }
                     BotaoPrimario(
-                        texto = if (state.carregando) "Criando…" else "Criar conta",
+                        texto = "Criar conta",
+                        carregando = state.carregando,
                         onClick = onCriarConta,
                         enabled = !state.carregando,
                         modifier = Modifier.fillMaxWidth()
