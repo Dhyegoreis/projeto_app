@@ -91,10 +91,12 @@ class HomeViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> = recarregar
-        .flatMapLatest { carregarPerfil() }
-        .catch { e ->
-            Log.e("Goianinho", "Início falhou", e)
-            emit(HomeUiState.Erro(mensagemDeErro(e)))
+        .flatMapLatest {
+            // PH-01: o catch fica DENTRO do flatMapLatest; assim o fluxo externo nunca termina e "Tentar de novo" sempre refaz
+            carregarPerfil().catch { e ->
+                Log.e("Goianinho", "Início falhou", e)
+                emit(HomeUiState.Erro(mensagemDeErro(e)))
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Carregando)
 
