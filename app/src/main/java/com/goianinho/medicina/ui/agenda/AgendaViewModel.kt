@@ -55,14 +55,14 @@ data class ProximaConsultaUi(val data: String, val hora: String)
 data class ConsultaProximaUi(
     val hora: String,
     val pacienteNome: String,
-    val resumoPendente: Boolean,
+    val resumoPendente: Boolean?,
     val dicaEngajamento: String
 )
 
 data class ConsultaAtualUi(
     val hora: String,
     val pacienteNome: String,
-    val resumoPendente: Boolean,
+    val resumoPendente: Boolean?,
     val briefing: String
 )
 
@@ -102,7 +102,8 @@ sealed interface AgendaMedicoUiState {
     data class Sucesso(
         val diaRotulo: String,
         val consultaAtual: ConsultaAtualUi?,
-        val proximas: List<ConsultaProximaUi>
+        val proximas: List<ConsultaProximaUi>,
+        val aviso: String?
     ) : AgendaMedicoUiState {
         val totalConsultas: Int get() = proximas.size + if (consultaAtual != null) 1 else 0
     }
@@ -260,13 +261,14 @@ class AgendaViewModel(
                 }
             }
 
-    private val pendentesFlow: Flow<Set<String>?> =
+    // PA-07: Pronto = o conjunto; Erro = null + aviso (status indisponível, não "sem pendência").
+    // Fica sob o retryMedico: o comoCarga termina o fluxo da fila quando ela falha.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val pendentesFlow: Flow<Carga<Set<String>>> = retryMedico.flatMapLatest {
         documentoRepo.ouvirPendentes(auth.usuarioLogadoUid.orEmpty())
-            .map<List<Documento>, Set<String>?> { lista -> lista.map { it.pacienteId }.toSet() }
-            .catch { e ->
-                Log.e("Goianinho", "ouvirPendentes falhou", e)
-                emit(null)
-            }
+            .map { lista -> lista.map { it.pacienteId }.toSet() }
+            .comoCarga("ouvirPendentes")
+    }
 
     // PA-04: nomes dos pacientes com cache (mesmo molde do RevisaoViewModel)
     private val nomesPacientes = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -288,7 +290,9 @@ class AgendaViewModel(
             if (carga is Carga.Pronto) carga.valor.forEach { buscarNomePaciente(it.pacienteId) }
         },
         pendentesFlow, tickerDeUmMinuto(), nomesPacientes
-    ) { diaKey, carga, comPendencia, _, nomes ->
+    ) { diaKey, carga, pendentesCarga, _, nomes ->
+        val comPendencia = (pendentesCarga as? Carga.Pronto)?.valor
+        val aviso = (pendentesCarga as? Carga.Erro)?.mensagem
         val consultas = when (carga) {
             Carga.Carregando -> return@combine AgendaMedicoUiState.Carregando
             is Carga.Erro -> return@combine AgendaMedicoUiState.Erro(carga.mensagem)
@@ -300,7 +304,7 @@ class AgendaViewModel(
             ConsultaProximaUi(
                 hora = consulta.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
                 pacienteNome = nomes[consulta.pacienteId]?.takeIf { it.isNotBlank() } ?: "Paciente",
-                resumoPendente = comPendencia?.contains(consulta.pacienteId) ?: false,
+                resumoPendente = statusDoResumo(consulta.pacienteId, comPendencia),
                 dicaEngajamento = DICA_ENGAJAMENTO
             )
         }
@@ -310,11 +314,12 @@ class AgendaViewModel(
                 ConsultaAtualUi(
                     hora = it.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
                     pacienteNome = nomes[it.pacienteId]?.takeIf { n -> n.isNotBlank() } ?: "Paciente",
-                    resumoPendente = comPendencia?.contains(it.pacienteId) ?: false,
-                    briefing = briefingDaConsulta(comPendencia?.contains(it.pacienteId))
+                    resumoPendente = statusDoResumo(it.pacienteId, comPendencia),
+                    briefing = briefingDaConsulta(statusDoResumo(it.pacienteId, comPendencia))
                 )
             },
-            proximas = proximas
+            proximas = proximas,
+            aviso = aviso
         ) as AgendaMedicoUiState
     }
         .catch { e -> emit(AgendaMedicoUiState.Erro(mensagemDeErro(e))) }

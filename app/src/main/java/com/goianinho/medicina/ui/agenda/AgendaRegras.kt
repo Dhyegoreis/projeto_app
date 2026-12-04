@@ -27,3 +27,7 @@ internal fun briefingDaConsulta(resumoPendente: Boolean?): String = when (resumo
     false -> "Nenhum resumo pendente para esta consulta."
     null -> "Status do resumo indisponível."
 }
+
+// `comPendencia` é nulo quando a fila de pendentes não carregou: o status vira desconhecido, não "sem pendência".
+internal fun statusDoResumo(pacienteId: String, comPendencia: Set<String>?): Boolean? =
+    comPendencia?.contains(pacienteId)

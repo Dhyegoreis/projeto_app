@@ -21,6 +21,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goianinho.medicina.ui.comum.AvisoErro
 import com.goianinho.medicina.ui.comum.TelaCarregando
 import com.goianinho.medicina.ui.comum.TelaErro
 import com.goianinho.medicina.ui.theme.AlertaFundo
@@ -57,7 +59,8 @@ fun AgendaMedicoScreen(
         is AgendaMedicoUiState.Sucesso -> AgendaMedicoConteudo(
             estado = estado,
             onVerResumo = onVerResumo,
-            onIniciarChamada = onIniciarChamada
+            onIniciarChamada = onIniciarChamada,
+            onTentarDeNovo = viewModel::recarregarMedico
         )
     }
 }
@@ -66,7 +69,8 @@ fun AgendaMedicoScreen(
 private fun AgendaMedicoConteudo(
     estado: AgendaMedicoUiState.Sucesso,
     onVerResumo: () -> Unit,
-    onIniciarChamada: () -> Unit
+    onIniciarChamada: () -> Unit,
+    onTentarDeNovo: () -> Unit
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -77,6 +81,13 @@ private fun AgendaMedicoConteudo(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            estado.aviso?.let {
+                Column {
+                    AvisoErro(it)
+                    TextButton(onClick = onTentarDeNovo) { Text("Tentar de novo") }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "Agenda de hoje",
@@ -205,10 +216,10 @@ private fun CardPacienteAtual(
 
 @Composable
 private fun CardConsultaProxima(consulta: ConsultaProximaUi) {
-    val (corFundo, corTexto, rotulo) = if (consulta.resumoPendente) {
-        Triple(AlertaFundo, AlertaTexto, "Resumo aguardando você")
-    } else {
-        Triple(VerdeClaro, VerdePrincipal, "Confirmado")
+    val (corFundo, corTexto, rotulo) = when (consulta.resumoPendente) {
+        true -> Triple(AlertaFundo, AlertaTexto, "Resumo aguardando você")
+        false -> Triple(VerdeClaro, VerdePrincipal, "Confirmado")
+        null -> Triple(VerdeClaro, CinzaTexto, "–")
     }
 
     Card(

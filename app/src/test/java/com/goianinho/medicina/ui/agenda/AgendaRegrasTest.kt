@@ -42,4 +42,7 @@ class AgendaRegrasTest {
         "Confira o resumo e os documentos do paciente antes da consulta.",
         DICA_ENGAJAMENTO
     )
+
+    @Test fun statusResumo() = assertEquals(listOf(true, false, null),
+        listOf(setOf("p1"), setOf("p2"), null).map { statusDoResumo("p1", it) })
 }
