@@ -118,7 +118,7 @@ com/goianinho/medicina/
  └── ui/comum/EstadosDeTela.kt (TelaCarregando, TelaErro e EstadoVazio)
 ```
 
-Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (passo manual do líder):** médico de teste e horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
+Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. Médico de teste criado. **Pendente (passo manual do líder):** horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
 
 **Estado da base:** a base está migrada. Hoje `chatRepository`, `documentoRepository` e `agendaRepository` recebem o `db` e são criados pelo `AppContainer`; nenhum repositório chama `getInstance()`. Os módulos usam `mensagemDeErro` e as constantes de `ui/comum/Mensagens.kt`. Roteiro de migração do **seu** módulo, nesta ordem:
 
@@ -129,7 +129,7 @@ Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (pa
 
 > **Módulo 1 (Login):** a linha `val authRepository = AuthRepository(auth, db)` do `AppContainer` **já está pronta** (forma final). O construtor do `AuthRepository` recebe `(auth, db)` sem valores padrão (já sem `getInstance()`). No PR de migração do Login: crie a `Factory` e troque a criação da ViewModel (passo 3) e `traduzirErroAuth` por `mensagemDeErro` (passo 4).
 
-> **Médico de teste:** `MEDICO_TESTE_ID` em `data/Constantes.kt` pode estar com o texto provisório `COLOQUE_AQUI_O_UID_DO_MEDICO_TESTE` até o líder criar o médico de teste. Se for o caso, o vínculo do paciente novo (RN-12) não funciona ainda; avise o líder.
+> **Médico de teste:** já criado (Dhyego Reis, `doctor123@gmail.com`); o UID real está em `MEDICO_TESTE_ID` (`data/Constantes.kt`). Todo paciente novo é vinculado a ele (RN-12).
 >
 > **Regras do Firestore:** `firestore.rules` já foi reescrito para a v1.6, mas **não está publicado**. O líder só publica depois que os 4 módulos migrarem e que os passos 5 e 6 do spec 7 (ajustar `medicoId` dos pacientes e apagar `mensagens`) estiverem feitos.
 
@@ -324,7 +324,7 @@ viewModelScope.launch {
 
 **L-01 a L-12: todos resolvidos.**
 
-**Pendente (passo do líder):** `MEDICO_TESTE_ID` em `data/Constantes.kt` ainda é o texto provisório; enquanto não for trocado pelo UID real, o vínculo RN-12 grava um id que não existe.
+**Médico de teste:** criado em 04/12/2026 (Dhyego Reis, `doctor123@gmail.com`); o UID real está em `MEDICO_TESTE_ID`.
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 

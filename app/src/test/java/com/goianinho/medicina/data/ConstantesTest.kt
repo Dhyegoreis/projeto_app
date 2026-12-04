@@ -2,6 +2,7 @@ package com.goianinho.medicina.data
 
 import com.goianinho.medicina.data.model.Mensagem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ConstantesTest {
@@ -17,5 +18,12 @@ class ConstantesTest {
     @Test
     fun mensagemSemDonoId_temPadraoVazio() {
         assertEquals("", Mensagem().donoId)
+    }
+
+    // RN-12: o texto provisório não pode voltar — paciente novo seria vinculado a um médico que não existe
+    @Test
+    fun medicoTesteIdEhUmUidReal() {
+        assertFalse(MEDICO_TESTE_ID.isBlank())
+        assertFalse(MEDICO_TESTE_ID.contains("COLOQUE_AQUI"))
     }
 }

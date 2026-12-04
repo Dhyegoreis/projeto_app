@@ -1,8 +1,8 @@
 package com.goianinho.medicina.data
 
 // RN-12: todo paciente novo é vinculado a este médico.
-// TODO(líder): trocar pelo UID real do médico de teste criado no console (ver spec, seção 7).
-const val MEDICO_TESTE_ID = "COLOQUE_AQUI_O_UID_DO_MEDICO_TESTE"
+// Médico de teste: Dhyego Reis (doctor123@gmail.com), criado em 04/12/2026.
+const val MEDICO_TESTE_ID = "dIilGtmnyTZe1OIVOBlEZCBJX0Y2"
 
 const val COL_USUARIOS = "usuarios"
 const val COL_MENSAGENS = "mensagens"

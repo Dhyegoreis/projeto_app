@@ -118,7 +118,7 @@ com/goianinho/medicina/
  └── ui/comum/EstadosDeTela.kt (TelaCarregando, TelaErro e EstadoVazio)
 ```
 
-Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. **Pendente (passo manual do líder):** médico de teste e horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
+Mais: Coil e coroutines no Gradle e campo `donoId` em `Mensagem`. Médico de teste criado. **Pendente (passo manual do líder):** horários de exemplo no Firestore. **Faça `git pull origin main` antes de começar.**
 
 **Estado da base:** a base está migrada. Hoje `chatRepository`, `documentoRepository` e `agendaRepository` recebem o `db` e são criados pelo `AppContainer`; nenhum repositório chama `getInstance()`. Os módulos usam `mensagemDeErro` e as constantes de `ui/comum/Mensagens.kt`.
 
@@ -129,7 +129,7 @@ O Início **não tem repositório próprio**: ele consome `authRepository`, `doc
 3. As telas usam `TelaCarregando`, `TelaErro` e `EstadoVazio` (`ui/comum/`).
 4. Troque `traduzirErroAuth`/`traduzirErroFirestore` por `mensagemDeErro` na ViewModel.
 
-> **Médico de teste:** `MEDICO_TESTE_ID` em `data/Constantes.kt` pode estar com o texto provisório `COLOQUE_AQUI_O_UID_DO_MEDICO_TESTE` até o líder criar o médico de teste. Se for o caso, o vínculo do paciente novo (RN-12) não funciona ainda; avise o líder.
+> **Médico de teste:** já criado (Dhyego Reis, `doctor123@gmail.com`); o UID real está em `MEDICO_TESTE_ID` (`data/Constantes.kt`). Todo paciente novo é vinculado a ele (RN-12).
 >
 > **Regras do Firestore:** `firestore.rules` já foi reescrito para a v1.6, mas **não está publicado**. O líder só publica depois que os 4 módulos migrarem e que os passos 5 e 6 do spec 7 (ajustar `medicoId` dos pacientes e apagar `mensagens`) estiverem feitos.
 

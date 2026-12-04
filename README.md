@@ -171,7 +171,7 @@ Os 🔴 foram corrigidos **primeiro**, cada um num commit `fix(modulo): ... (ID)
 
 ### Ordem de trabalho
 
-1. **Líder — ✅ base entregue:** Coil e coroutines no Gradle, `GoianinhoApp`, `AppContainer`, `Constantes`, `Mensagens.kt`, `EstadosDeTela.kt`, campo `donoId` em `Mensagem` e `firestore.rules` reescrito. Ainda são passos manuais do líder (spec, seção 7): criar o médico de teste e colocar o UID em `MEDICO_TESTE_ID` (hoje placeholder) e criar os horários de exemplo.
+1. **Líder — ✅ base entregue:** Coil e coroutines no Gradle, `GoianinhoApp`, `AppContainer`, `Constantes`, `Mensagens.kt`, `EstadosDeTela.kt`, campo `donoId` em `Mensagem` e `firestore.rules` reescrito. Médico de teste criado em 04/12/2026 (Dhyego Reis, `doctor123@gmail.com`) e UID já em `MEDICO_TESTE_ID`. Ainda é passo manual do líder (spec, seção 7): criar os horários de exemplo.
    - **Decisão B:** a base não migra os módulos. Cada módulo migra o **próprio** repositório (construtor com `db`), a **própria** linha do `AppContainer`, a `Factory` e a troca de `traduzirErro*` por `mensagemDeErro`. O roteiro está em "O que o líder entrega na `main`" de cada `doc.md`.
 2. **Módulo 1** entrega o login funcional primeiro (os outros dependem do usuário logado).
 3. **Módulos 2, 3 e 4** em paralelo, cada um na sua branch, abrindo PR por etapa.
@@ -216,7 +216,7 @@ cd projeto_app
 
 O arquivo `google-services.json` já está no repositório (privado), então o app conecta ao Firebase do projeto sem configuração extra. Ele não é uma senha: identifica o projeto e vai dentro de todo APK. A proteção real dos dados vem das regras do Firestore.
 
-**Usuário de teste:** `paciente.teste@goianinho.com` (paciente). Na fase 2 o líder cria também o médico de teste, ao qual todo paciente novo é vinculado (RN-12).
+**Usuário de teste:** `paciente.teste@goianinho.com` (paciente). Médico de teste: `doctor123@gmail.com` — todo paciente novo é vinculado a ele (RN-12).
 
 **Primeira execução de uma lista:** se o Logcat mostrar `FAILED_PRECONDITION`, a consulta precisa de índice composto — abra o link do Logcat, crie o índice e avise o líder.
 
