@@ -5,23 +5,11 @@ import com.goianinho.medicina.data.COL_HORARIOS
 import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Horario
 import com.goianinho.medicina.ui.comum.HorarioOcupadoException
-import com.goianinho.medicina.ui.comum.consultaDoMomento
-import com.goianinho.medicina.ui.comum.mensagemDeErro
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
@@ -93,48 +81,5 @@ class AgendaRepository(private val db: FirebaseFirestore = FirebaseFirestore.get
                 trySend(snap?.toObjects(Consulta::class.java).orEmpty())
             }
         awaitClose { registro.remove() }
-    }
-
-    // ---------- Compatibilidade (Módulo 1 e Módulo 2 ainda não migraram pra Flow) ----------
-    // Não mexa nestas duas: elas existem só pra não quebrar ChatViewModel.kt e
-    // HomeViewModel.kt. É por isso (só por isso) que este arquivo ainda importa
-    // consultaDoMomento e mensagemDeErro — fora daqui, o repositório não usa nenhum dos dois.
-    // Quando Chat e Início migrarem, combine com o líder pra apagar as duas.
-
-    fun ouvirConsultasDoDia(
-        medicoId: String,
-        inicio: Timestamp,
-        fim: Timestamp,
-        onErro: (String) -> Unit = {},
-        onMudou: (List<Consulta>) -> Unit
-    ): ListenerRegistration {
-        val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        escopo.launch {
-            ouvirConsultasDoDia(medicoId, inicio, fim)
-                .catch { e -> onErro(mensagemDeErro(e)) }
-                .collect { lista -> onMudou(lista) }
-        }
-        return ListenerRegistration { escopo.cancel() }
-    }
-
-    fun ouvirProximaConsulta(
-        pacienteId: String,
-        onErro: (String) -> Unit = {},
-        onMudou: (Consulta?) -> Unit
-    ): ListenerRegistration {
-        val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        escopo.launch {
-            combine(ouvirProximaConsulta(pacienteId), tickerDeUmMinuto()) { lista, _ -> consultaDoMomento(lista) }
-                .catch { e -> onErro(mensagemDeErro(e)) }
-                .collect { consulta -> onMudou(consulta) }
-        }
-        return ListenerRegistration { escopo.cancel() }
-    }
-}
-
-private fun tickerDeUmMinuto(): Flow<Unit> = flow {
-    while (true) {
-        emit(Unit)
-        delay(60_000)
     }
 }

@@ -71,5 +71,5 @@ Resolver, nesta ordem: **PA-01, PA-02, PA-04, PA-05, PD-01**. Depois, os passos 
 
 - [ ] Criar o índice composto `mensagens`: `donoId ↑` + `criadaEm ↑`.
 - [ ] Teste no celular, nos dois perfis: modo avião, 360 dp, deitado, fonte grande e visual igual ao protótipo (checklist de pronto).
-- [ ] Depois do PH-01: apagar as funções antigas de callback de `AgendaRepository` e `DocumentoRepository`.
+- [x] Depois do PH-01: apagar as funções antigas de callback de `AgendaRepository` e `DocumentoRepository`.
 - [ ] Antes de publicar `firestore.rules`: resolver PA-01, PA-02, PA-04, PA-05 e PD-01, ajustar o `medicoId` dos pacientes e apagar a coleção `mensagens`.
