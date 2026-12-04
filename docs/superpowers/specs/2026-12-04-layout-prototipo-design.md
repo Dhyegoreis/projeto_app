@@ -37,7 +37,7 @@ Referências, em ordem de autoridade:
 - Trocar textos de conteúdo que vêm dos dados (nomes, resumos, mensagens).
 
 **Anti-objetivos (falhou mesmo que compile)**
-- Qualquer cor fora da paleta da §3.1 (ex.: o lilás padrão do Material que aparece hoje na barra).
+- Qualquer cor fora da paleta da §3.1 (ex.: o lilás padrão do Material que aparece hoje na barra). Única exceção: o fundo preto do `VisualizadorDocumento` (§4.10).
 - Elemento "solto" na tela: tudo fica dentro de um card, linha de lista, cabeçalho ou seção com rótulo.
 - Regressão de comportamento: estados Carregando/Erro/Vazio, "Tentar de novo", acessibilidade (alvos de 48 dp, `contentDescription`), `widthIn(max = 600.dp)` (RNF-04), fonte grande sem cortar (H-06).
 
@@ -70,7 +70,7 @@ Novas (todas tiradas do protótipo):
 O `lightColorScheme` em `Theme.kt` também define `surfaceContainer*`, `surfaceVariant`, `secondaryContainer` etc. com essas cores, para nenhum componente Material cair no lilás padrão.
 
 ### 3.2 Tipografia
-**Plus Jakarta Sans** (Google Fonts, licença OFL), pesos 400/500/600/700, em `res/font/` (arquivos `.ttf` no APK, sem depender do Google Play Services). `Type.kt` define a escala abaixo, e as telas usam esses estilos em vez de `fontSize` solto:
+**Plus Jakarta Sans** (licença OFL), pesos 400/500/600/700, em `res/font/` como **4 arquivos `.ttf` estáticos** (`plus_jakarta_sans_regular`, `_medium`, `_semibold`, `_bold`), no APK, sem depender do Google Play Services. Estáticos em vez da fonte variável porque o Robolectric (capturas da §7) pode não aplicar o peso de uma fonte variável, e as capturas mentiriam. `Type.kt` define a escala abaixo, e as telas usam esses estilos em vez de `fontSize` solto:
 
 | Estilo | Tamanho/peso | Uso |
 |---|---|---|
@@ -86,6 +86,8 @@ O `lightColorScheme` em `Theme.kt` também define `surfaceContainer*`, `surfaceV
 | `labelMedium` | 13/600–700 | chips, rótulos de campo, "Ver todas" |
 | `labelSmall` | 12/700 | etiquetas de status, rótulo de seção em maiúsculas (espaçamento 0.02–0.04 em) |
 
+Tamanhos do protótipo fora da escala: 18 (número do dia na `FaixaDeDias`), 20/22 (números dos contadores) e 20 (número na caixa de data do Início) ficam **dentro do componente** que os usa, em `ui/comum/visual/`, nunca numa tela. O 19 do card escuro do Início do médico vira `titleLarge` (20/700): 1 sp de diferença, para não criar um estilo de uso único.
+
 ### 3.3 Componentes compartilhados (novos, em `ui/comum/visual/`)
 Cada um copia as medidas do protótipo e é usado por todas as telas:
 
@@ -98,9 +100,10 @@ Cada um copia as medidas do protótipo e é usado por todas as telas:
 - `RotuloSecao(texto, acao?)` — 13/700 maiúsculas `CinzaTexto` + link opcional ("Ver todas").
 - `BotaoPrimario` (52 dp, raio 14, `VerdePrincipal`), `BotaoEscuro` (`AzulNoite`), `BotaoContorno` (branco, borda `CinzaBorda`), `BotaoSobreDestaque` (contorno `VerdeBrilho` / branco sólido), cada um com estado desabilitado na própria cor com 40% de opacidade (nunca o cinza do Material).
 - `ChipSugestao` (36 dp, borda `BordaChip`, texto `VerdePrincipal` 13/600) e `ChipSobreVerde` (34 dp, borda `VerdeBrilho`, texto branco).
-- `CampoComRotulo(rotulo, placeholder)` — rótulo 13/600 acima, campo 50 dp, raio 12, borda `CinzaBorda`, fundo branco.
+- `CampoComRotulo(rotulo, placeholder)` — rótulo 13/600 acima, campo 50 dp, raio 12, borda `CinzaBorda`, fundo branco. Feito com `BasicTextField` + `decorationBox` (o `OutlinedTextField` do Material tem altura mínima de 56 dp e não chega aos 50/48 dp do protótipo). O mesmo vale para `CampoMensagem` e para a caixa de observação da Revisão.
+- `Contador(numero, rotulo, alerta)` — raio 14, padding 12, número 22/700 (20/700 na versão compacta da faixa do chat do médico), rótulo 12; `alerta = true` usa `AlertaFundo` + borda `AlertaBorda`.
 - `AvatarGoianinho(tamanho, variante)` — círculo com o ícone `ic_goianinho` (o "asterisco" de 8 raios do protótipo), anel de 4 dp e brilho difuso.
-- `FaixaDeDias` — chips de 64 dp de altura, raio 14, 4 visíveis por vez com rolagem horizontal; cor do selecionado por perfil (paciente `VerdePrincipal`, médico `AzulNoite`); bolinha opcional embaixo (dia com consultas).
+- `FaixaDeDias` (em `ui/comum/visual/`, substitui o `SeletorDeDias`) — chips de 64 dp de altura, número do dia 18/700, raio 14, 4 visíveis por vez com rolagem horizontal; cor do selecionado por perfil (paciente `VerdePrincipal`, médico `AzulNoite`); bolinha opcional embaixo (dia com consultas).
 - `CampoMensagem(onEnviar, onVoz)` — campo 48 dp raio 24; **enviar** (círculo cheio 48 dp, cor do perfil) e depois **microfone** (círculo branco com borda), nessa ordem.
 - `BarraInferior` — reescrita sem `NavigationBar`: fundo branco, linha de 1 dp `BordaCard` no topo, padding 8/8/16, ícone 22 dp + rótulo 12; ativa `VerdePrincipal` 700, inativa `CinzaTexto` 600; respeita a área de gestos do sistema.
 - `AvisoErro` — restilizado: card `AlertaFundo`, texto `AlertaTexto`, "Tentar de novo" como link `VerdePrincipal` 13/700 dentro do card.
@@ -123,7 +126,7 @@ Medidas omitidas aqui = as do arquivo `.dc.html` da tela. Toda tela com scroll u
 
 ### 4.2 Início do paciente (`Home.dc.html`)
 - `CabecalhoTela` com a data (13) acima de "Olá, {nome}" e o ícone Sair à direita.
-- Card verde: `AvatarGoianinho` 44 dp (fundo `AvatarFundo`, anel `AvatarAnel`, brilho `AvatarBrilho`) ao lado de "Em que posso ajudar hoje?" 16/700 e da linha 13 `TextoSobreVerde`. Campo branco de 48 dp, raio 24, com placeholder "Fale ou escreva para o Goianinho…" e botão de **microfone** (`ic_mic`, não `ic_chat`) num círculo verde de 36 dp. Chips `ChipSobreVerde`.
+- Card verde: `AvatarGoianinho` 44 dp (fundo `AvatarFundo`, anel `AvatarAnel`, brilho `AvatarBrilho`) ao lado de "Em que posso ajudar hoje?" 16/700 e da linha 13 `TextoSobreVerde`. Campo branco de 48 dp, raio 24, com placeholder "Fale ou escreva para o Goianinho…" e botão de **microfone** (`ic_mic`, não `ic_chat`) num círculo verde de 36 dp; tocar nele faz o mesmo de hoje (o aviso `AVISO_VOZ`, "O comando de voz chega em breve…"). Chips `ChipSobreVerde`.
 - Próxima consulta: `CardBase` raio 18 com a caixa de data 52 dp (`VerdeClaro`, texto `VerdeEscuro`), "PRÓXIMA CONSULTA" 12/700, nome do médico 16/700, "Teleconsulta · hh:mm" 13 e o link "Ver" 14/700.
 - "ACOMPANHAMENTO": `LinhaLista` com a caixa colorida pelo status. Aguardando: `AlertaFundo` + `ic_documento` em `AlertaTexto`. Confirmado/Corrigido: `VerdeHalo` + `ic_check` em `VerdeEscuro`. Arquivado: `NeutroFundo` + `ic_documento` em `CinzaTexto`.
 
@@ -152,21 +155,22 @@ Medidas omitidas aqui = as do arquivo `.dc.html` da tela. Toda tela com scroll u
 
 ### 4.6 Início do médico (`MedicoHome.dc.html`)
 - `CabecalhoTela` com data + "Bom dia, {Dr. nome}" + Sair.
-- 3 contadores (raio 14, padding 12, número 22/700, rótulo 12). "para revisar" com `AlertaFundo` + `AlertaBorda`.
-- Card escuro (`AzulNoite`): "PRÓXIMA · hh:mm" (ou "AGORA · hh:mm") 12/700, "{paciente} · teleconsulta" 19/700, briefing 13 `TextoSobreVerdeForte`, botões "Ver briefing" (contorno `VerdeBrilho`) e "Iniciar" (branco). **Sem consulta hoje:** o card continua escuro e do mesmo tamanho, com "HOJE" + "Nenhuma consulta marcada" + "Quando um paciente marcar, o briefing aparece aqui." e sem botões. Some a faixa escura fina que aparece hoje.
+- 3 `Contador` (raio 14, padding 12, número 22/700, rótulo 12). "para revisar" com `alerta = true`.
+- Card escuro (`AzulNoite`): "PRÓXIMA · hh:mm" (ou "AGORA · hh:mm") 12/700, "{paciente} · teleconsulta" `titleLarge` 20/700 (o protótipo usa 19, ver §3.2), briefing 13 `TextoSobreVerdeForte`, botões "Ver briefing" (contorno `VerdeBrilho`) e "Iniciar" (branco). **Sem consulta hoje:** o card continua escuro e do mesmo tamanho, com "HOJE" + "Nenhuma consulta marcada" + "Quando um paciente marcar, o briefing aparece aqui." e sem botões. Some a faixa escura fina que aparece hoje.
 - "PRECISA DE VOCÊ" + "Ver todas": linhas com bolinha 10 dp (`AlertaPonto` para revisar, `CinzaTexto` para sem resposta). Vazio: `CardBase` "Nada precisa de você agora".
 - Campo "Pergunte ao Goianinho…" (48 dp, borda `CinzaBorda`) com o botão 36 dp `AzulNoite` + `ic_goianinho` + brilho `VerdeBrilho`.
 
 ### 4.7 Goianinho do médico (`MedicoChat.dc.html`)
 - Cabeçalho `AzulNoite`: avatar 44 (`VerdePrincipal`, anel `CardEscuroInterno`, brilho `VerdeBrilho`), "Goianinho" 17/700 branco, "Seu assistente · {Dr. nome}" 13 `TextoSobreVerde`, Sair em branco.
-- Faixa de contadores branca com borda inferior (número 20/700; "para revisar" em `AlertaTexto`).
+- Faixa de contadores branca com borda inferior (`Contador` compacto, número 20/700; "para revisar" em `AlertaTexto`).
 - Bolha do médico `AzulNoite`. Fonte: link "{arquivo} · ver trecho" 12/600 `VerdeEscuro` sobre `VerdeResumo`.
 - `CampoMensagem` com enviar `AzulNoite`. Horário nas bolhas fica (§5.3).
 
 ### 4.8 Revisões (`MedicoRevisao.dc.html`)
 - `CabecalhoTela("Revisões", "O Goianinho organiza. Você confirma ou corrige.")`.
 - **Abas por paciente** (rolagem horizontal, 34 dp): uma por paciente com resumo pendente, "{nome} · hh:mm" quando ele tem consulta hoje que ainda não terminou (a mais cedo, se houver duas), senão só "{nome}". Ordem: primeiro quem tem consulta hoje, por hora; depois os outros, pelo documento mais antigo. Selecionada `AzulNoite`/branco, as outras brancas com borda `CinzaBorda`. A primeira começa selecionada; se a aba selecionada some (tudo revisado), seleciona a primeira.
-- Para a hora, o `RevisaoViewModel` passa a receber o `AgendaRepository` pela Factory e ouve `ouvirConsultasDoDia(medicoId, hoje)` (fluxo que já existe). A montagem das abas fica numa função pura em `DocumentosRegras.kt`, com teste. Se esse fluxo falhar, as abas aparecem só com o nome (sem aviso: a hora é enfeite).
+- Para a hora, o `RevisaoViewModel` passa a receber o `AgendaRepository` pela Factory e ouve `ouvirConsultasDoDia(medicoId, inicio, fim)` com o intervalo de hoje (`intervaloDoDia`), a mesma consulta que o Início e o Chat do médico já fazem (sem regra nem índice novo no Firestore). Combina com `tickerDeUmMinuto()`, para a hora sair da aba quando a consulta termina e o dia virar sem reabrir a tela. A montagem das abas fica numa função pura em `DocumentosRegras.kt`, com teste. Se esse fluxo falhar, as abas aparecem só com o nome (sem aviso: a hora é enfeite).
+- "Consulta que ainda não terminou" é a **mesma regra de `consultaDoMomento`**: status ≠ `cancelada` e `dataHora + DURACAO_CONSULTA_MIN ≥ agora`.
 - Card do documento (raio 18): título 16/700, "{paciente} · enviado {quando}" 13, `Etiqueta` ("Aguardando você" / "Confirmado" / "Corrigido por você"). Cada ponto numa caixa `VerdeResumo` raio 12 com texto 14, fonte 12 e o link **"Ver no documento"** 12/700 (abre o `VisualizadorDocumento` de hoje). "Sua observação (opcional)" 13/600 + caixa de texto (72 dp, raio 12). Botões "Corrigir" (contorno) e "Confirmar" (`BotaoPrimario`) lado a lado, 48 dp. Aviso 12 sobre a Res. CFM 2.454/2026.
 - Paciente com mais de um documento pendente: os cards ficam empilhados sob a aba.
 - Sem pendentes: `CardBase` "Nenhum resumo aguardando você" no lugar das abas e do card.
@@ -174,6 +178,11 @@ Medidas omitidas aqui = as do arquivo `.dc.html` da tela. Toda tela com scroll u
 
 ### 4.9 Agenda do médico (`MedicoAgenda.dc.html` + escolha A, §5.1)
 - Detalhada na §5.1.
+
+### 4.10 Telas de apoio (sem protótipo)
+- `ChamadaEmBreveScreen` (aberta por "Entrar na chamada" e "Iniciar"): fundo `FundoApp`, `CardBase` com `ic_video` numa `CaixaIcone`, título `headlineSmall`, texto `bodyMedium` `CinzaTexto` e `BotaoPrimario` "Voltar". Mesmo comportamento de hoje.
+- `TelaEmConstrucao`: mesmo formato (card + texto), sem cor fora da paleta.
+- `VisualizadorDocumento`: continua com fundo preto e texto branco (padrão de visualizador de foto em tela cheia). É a **única exceção** à paleta da §3.1, e usa `Color.Black`/`Color.White`, não `Color(0x…)`.
 
 ## 5. O que o app tem a mais que o protótipo (decidido em 04/12)
 
@@ -206,6 +215,8 @@ PRÓXIMAS                                  ← "CONSULTAS" em outros dias
 - **Hoje:** o card escuro mostra a consulta marcada com `isAgora` (a atual ou a próxima, já calculada por `montarLinhaDoTempo`). Rótulo "AGORA · hh:mm" se ela já começou, "PRÓXIMA · hh:mm" se não (mesma regra `rotuloDaConsulta` do Início do médico). Essa consulta **sai da lista** embaixo. Em "PRÓXIMAS" ficam só os itens (consultas, vagas, ocupados) com hora depois dela; o que já passou some da tela de hoje. Sem consulta atual/próxima hoje: sem card escuro, e a lista mostra só os itens que ainda não passaram. O subtítulo conta o **dia inteiro** ("2 consultas · 2 vagas livres"), como hoje.
 - **Outro dia:** sem card escuro; "CONSULTAS" lista tudo do dia em ordem de hora.
 - O filtro "depois do card / ainda não passou" é uma função pura nova em `AgendaRegras.kt`, com teste.
+- A hora de referência desse filtro (`horaAgora`, "HH:mm") entra no `AgendaMedicoUiState.Sucesso`, calculada no `AgendaViewModel` com **o mesmo `agora`** passado ao `montarLinhaDoTempo`, no tick de um minuto que já existe. Assim o estado muda a cada minuto e o que passou sai da tela sozinho; calcular `Date()` dentro da tela deixaria a hora parada até outra mudança de dados.
+- Hoje, sem card escuro e sem nada restante (depois da última consulta): `CardBase` "Nada mais para hoje", nunca a tela em branco.
 - Etiqueta da consulta: `resumoPendente == true` → `Alerta` "Resumo aguardando você"; `false` → `Ok` "Resumo em dia"; `null` (fila indisponível) → `Neutro` "Status indisponível" (PA-07 continua valendo).
 - Dica (RF-29, Could): o `motivo` da consulta, se houver. Sem motivo, sem linha.
 - Vazio: `CardBase` "Nenhuma consulta neste dia" + "Sem horários cadastrados para este dia" quando não há vagas.
@@ -223,12 +234,12 @@ Sai o botão de texto "Sair" do Início. Entra o `BotaoSair` no canto superior d
 - Assistente do paciente: no cabeçalho branco, depois da etiqueta "Online", em `CinzaTexto`.
 - Goianinho do médico: no cabeçalho escuro, em branco.
 
-A ação é a mesma de hoje (`viewModel.sair()` + navegação de `sairDoApp`). Cada tela recebe `onSair` pela navegação.
+A ação é a mesma de hoje (`AuthRepository.sair()` + navegação de `sairDoApp`), agora num lugar só: o `sairDoApp` em `AppNavigation` chama `container.authRepository.sair()` antes de navegar. Cada tela recebe `onSair` pela navegação e só o repassa ao `BotaoSair`. As telas de Início deixam de chamar `viewModel.sair()`, e o `HomeViewModel.sair()`, que fica sem uso, sai.
 
 ## 6. Restrições
 - Kotlin + Jetpack Compose + Material3 (o que o projeto já usa). Nenhuma dependência de produção nova além dos arquivos de fonte.
 - **Nunca abrir emulador.** A conferência visual é feita no celular, via Wi-Fi, pelo usuário, e opcionalmente por capturas geradas no computador (§7).
-- ViewModels, `*Regras.kt` e repositórios não mudam, com uma exceção: dados que a tela nova precisa e ainda não estão no estado (ex.: hora da consulta de hoje por paciente para as abas da Revisão). Esses dados entram como campos novos, calculados a partir de fluxos que já existem, com teste de unidade nas regras.
+- Repositórios, modelos, Firestore e `firestore.rules` **não mudam**. ViewModels e `*Regras.kt` não mudam, com uma exceção: dados que a tela nova precisa e ainda não estão no estado. São só três: abas da Revisão (§4.8), `horaAgora` na Agenda do médico (§5.1) e a remoção do `HomeViewModel.sair()` (§5.4). Esses dados entram como campos novos, calculados a partir de fluxos que já existem, com teste de unidade nas regras.
 - Os testes atuais continuam passando (`./gradlew testDebugUnitTest`).
 - Commits por tela: `style(<modulo>): layout do protótipo em <tela>`.
 
@@ -249,6 +260,10 @@ A ação é a mesma de hoje (`viewModel.sair()` + navegação de `sairDoApp`). C
 - "Perguntar ao Goianinho sobre este exame" só abre a aba Assistente.
 - Agenda de hoje do médico: a consulta do card escuro sai da lista e o que já passou some; o subtítulo conta o dia inteiro.
 - Abas da Revisão: `RevisaoViewModel` ganha o `AgendaRepository` para mostrar a hora; ordem por hora da consulta de hoje; "Já revisados" não filtra pela aba.
+- Fonte em 4 `.ttf` estáticos, não variável (capturas confiáveis no Robolectric).
+- Nome no card escuro do Início do médico em 20 em vez de 19.
+- Sair num lugar só (`sairDoApp`), sem `SairViewModel`.
+- `VisualizadorDocumento` preto como única exceção à paleta.
 
 ## 9. O que fica para quem implementar
 - Divisão exata dos componentes em arquivos dentro de `ui/comum/visual/`.
