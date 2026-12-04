@@ -4,6 +4,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goianinho.medicina.ui.comum.visual.PreviewComponentes
 import com.goianinho.medicina.ui.home.BarraInferiorPreview
+import com.goianinho.medicina.ui.home.HomeMedicoFonte13Preview
+import com.goianinho.medicina.ui.home.HomeMedicoNomeLongoPreview
+import com.goianinho.medicina.ui.home.HomeMedicoPreview
+import com.goianinho.medicina.ui.home.HomeMedicoSemConsultaPreview
 import com.goianinho.medicina.ui.home.HomePacienteFonte13Preview
 import com.goianinho.medicina.ui.home.HomePacienteNomeLongoPreview
 import com.goianinho.medicina.ui.home.HomePacientePreview
@@ -49,4 +53,17 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun inicioPacienteFonte13() = captureRoboImage("build/outputs/roborazzi/02c-inicio-paciente-fonte1.3.png") { HomePacienteFonte13Preview() }
+
+    @Test
+    fun inicioMedico() = captureRoboImage("build/outputs/roborazzi/06-inicio-medico.png") { HomeMedicoPreview() }
+
+    @Test
+    fun inicioMedicoSemConsulta() = captureRoboImage("build/outputs/roborazzi/06b-inicio-medico-sem-consulta.png") { HomeMedicoSemConsultaPreview() }
+
+    @Test
+    fun inicioMedicoNomeLongo() = captureRoboImage("build/outputs/roborazzi/06c-inicio-medico-nome-longo.png") { HomeMedicoNomeLongoPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun inicioMedicoFonte13() = captureRoboImage("build/outputs/roborazzi/06d-inicio-medico-fonte1.3.png") { HomeMedicoFonte13Preview() }
 }

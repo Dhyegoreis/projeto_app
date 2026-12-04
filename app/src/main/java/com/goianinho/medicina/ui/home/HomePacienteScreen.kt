@@ -150,7 +150,7 @@ internal fun HomePacienteConteudo(
             s.aviso?.let { AvisoErro(it, onTentarDeNovo = onTentarDeNovo) }
 
             // Card do Goianinho
-            CardDestaque(Destaque.Verde, Modifier.clickable(onClick = onAbrirChat)) {
+            CardDestaque(Destaque.Verde, onClick = onAbrirChat) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

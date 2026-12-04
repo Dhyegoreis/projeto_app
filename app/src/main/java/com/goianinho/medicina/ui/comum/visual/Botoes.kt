@@ -95,13 +95,13 @@ fun BotaoContorno(
     @DrawableRes icone: Int? = null, altura: Dp = 52.dp
 ) = BotaoBase(texto, onClick, modifier, enabled, icone, altura, Branco, AzulNoite, BorderStroke(1.dp, CinzaBorda), FontWeight.SemiBold)
 
-/** Botão dentro de card de destaque: [solido] = branco com texto verde; senão contorno [VerdeBrilho] com texto branco. */
+/** Botão dentro de card de destaque: [solido] = branco com texto verde ([textoEscuro]: [AzulNoite], para o card escuro); senão contorno [VerdeBrilho] com texto branco. */
 @Composable
 fun BotaoSobreDestaque(
     texto: String, onClick: () -> Unit, solido: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true,
-    @DrawableRes icone: Int? = null, altura: Dp = 48.dp
+    @DrawableRes icone: Int? = null, altura: Dp = 48.dp, textoEscuro: Boolean = false
 ) = if (solido) {
-    BotaoBase(texto, onClick, modifier, enabled, icone, altura, Branco, VerdePrincipal, null, FontWeight.Bold)
+    BotaoBase(texto, onClick, modifier, enabled, icone, altura, Branco, if (textoEscuro) AzulNoite else VerdePrincipal, null, FontWeight.Bold)
 } else {
     BotaoBase(texto, onClick, modifier, enabled, icone, altura, Color.Transparent, Branco, BorderStroke(1.dp, VerdeBrilho), FontWeight.SemiBold)
 }

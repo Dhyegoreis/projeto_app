@@ -61,13 +61,19 @@ fun CardBase(
 
 enum class Destaque { Verde, Escuro }
 
-/** Card de destaque: [VerdePrincipal] ou [AzulNoite], raio 20, padding 18. */
+/** Card de destaque: [VerdePrincipal] ou [AzulNoite], raio 20, padding 18. [onClick] vale para o card todo (a ondulação respeita os cantos). */
 @Composable
-fun CardDestaque(destaque: Destaque, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun CardDestaque(
+    destaque: Destaque,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .background(if (destaque == Destaque.Verde) VerdePrincipal else AzulNoite)
             .padding(18.dp),
         content = content

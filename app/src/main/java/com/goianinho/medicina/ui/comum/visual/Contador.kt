@@ -35,6 +35,17 @@ fun Contador(
     compacto: Boolean = false,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
+) = Contador(numero.toString(), rotulo, alerta, compacto, onClick, modifier)
+
+/** Mesma coisa com o valor já em texto (ex.: "–" quando a lista falhou). */
+@Composable
+fun Contador(
+    valor: String,
+    rotulo: String,
+    alerta: Boolean = false,
+    compacto: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val forma = RoundedCornerShape(14.dp)
     var m = modifier
@@ -46,7 +57,7 @@ fun Contador(
     if (onClick != null) m = m.clickable(onClick = onClick)
     Column(m.padding(if (compacto) 4.dp else 12.dp)) {
         Text(
-            numero.toString(),
+            valor,
             style = MaterialTheme.typography.titleLarge.copy(fontSize = if (compacto) 20.sp else 22.sp, fontWeight = FontWeight.Bold),
             color = if (alerta) AlertaTexto else AzulNoite
         )
