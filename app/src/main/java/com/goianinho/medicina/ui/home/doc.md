@@ -305,17 +305,31 @@ O Início é o **painel** de cada perfil: resume o que importa agora e leva às 
 
 **Também é seu:** a **barra inferior de 4 abas** (RF-36), usada pelas outras telas.
 
-## 2. Onde estamos (fim da Etapa 1)
+## 2. Onde estamos (estado final da Etapa 2)
 
 | Item | Situação |
 |---|---|
-| `HomePacienteScreen`, `HomeMedicoScreen`, `HomeViewModel`, `BarraInferior` | ✅ Telas prontas, lendo dados reais pelos repositórios |
-| Botão Sair (RF-37) | ✅ Existe nos dois perfis e volta ao Login (`sairDoApp`) — conferir que a pilha é limpa |
-| `HomeViewModel` | ⚠️ Usa callbacks `onMudou`/`onErro` e guarda `ListenerRegistration` à mão — migrar para `Flow` + `UiState` |
-| `AssumirPacienteViewModel` (médico "assume" paciente) | ❌ **Grava** em `usuarios` de outro usuário: fere a RN-10 e será **bloqueado** pelas regras do Firestore da v1.6 |
-| Estado vazio / carregando / erro | ⚠️ Parcial — padronizar com `UiState` |
-| Botão de voz e "Iniciar" | ❌ Precisam do aviso "em breve" (RNF-01) |
-| Responsividade | ⚠️ Conferir 360 dp, deitado e fonte grande (contadores em `Row` quebram com fonte grande) |
+| `HomePacienteScreen`, `HomeMedicoScreen`, `HomeViewModel`, `BarraInferior` | ✅ Lendo dados reais pelos repositórios; `HomeViewModel` com `Factory` |
+| `HomeViewModel` | ✅ Um `HomeUiState` selado (`Carregando` / `Erro` / `Paciente` / `Medico`) montado com `combine`; cada lista vira `Carga` (`ui/comum/Carga.kt`), então a falha de uma não derruba o painel |
+| "Tentar de novo" | ✅ `recarregar` refaz perfil e listas; o `catch` fica **dentro** do `flatMapLatest`, então funciona sempre (PH-01) |
+| Erro de perfil/sessão | ✅ `ErroDoInicio` ocupa a tela, com "Tentar de novo" e "Sair" |
+| Lista que falhou | ✅ Mostra "–" (nunca "0" nem "nenhum") e o `AvisoErro` no topo (PH-03) |
+| RN-10 (só ler) | ✅ "Assumir paciente" removido; o vínculo vem do cadastro (RN-12) |
+| Sair (RF-37) | ✅ `signOut()` + `sairDoApp`, que limpa a pilha e os estados salvos das abas |
+| Botão de voz / "Iniciar" (RNF-01) | ✅ Voz mostra `AVISO_VOZ`; "Iniciar" abre a Chamada em breve |
+| Nome do médico e saudação (H-04) | ✅ `nomeDoMedico` e `saudacaoDoMomento` em `ui/comum/NomeDoMedico.kt` |
+| Dia que vira (H-05) | ✅ `tickerDeUmMinuto` + `distinctUntilChanged` recalcula a data e o intervalo "hoje"; AGORA/PRÓXIMA a cada minuto |
+| Próxima consulta (H-09) | ✅ `consultaDoMomento` ignora canceladas e as que já terminaram |
+| "Ver briefing" (H-08) | ✅ Habilitado só quando o paciente da vez tem resumo pendente |
+| Atalhos (RF-35) | ✅ Paciente: card do Goianinho, chips, card da próxima consulta e documentos. Médico: os três contadores (Agenda, Revisões, Goianinho), o card da próxima consulta (Agenda), "Ver todas" e "Precisa de você" (Revisões) |
+| Estado vazio (RNF-05) | ✅ Textos da seção 3, item 6 |
+| Responsividade | ✅ `verticalScroll`, `widthIn(max = 600.dp)`, `FlowRow` nos chips, contadores com `weight(1f)`, toque ≥ 48 dp |
+
+**H-01 a H-09: todos resolvidos.**
+
+**Limites conhecidos**
+- O `medicoId` do paciente é lido uma vez ao abrir o Início (H-07); com a RN-12 o vínculo não muda depois do cadastro.
+- O contador "sem resposta" é fixo (`RespostasSimuladas.PACIENTES_SEM_RESPOSTA`), como a seção 7 permite.
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
@@ -367,9 +381,9 @@ O Início é o **painel** de cada perfil: resume o que importa agora e leva às 
 | Dado | Repository (dono) | Função v1.6 |
 |---|---|---|
 | Nome do usuário | `AuthRepository` (Módulo 1, você) | `suspend buscarUsuario(uid): Result<Usuario>` |
-| Documentos do paciente | `DocumentoRepository` (Módulo 3) | `ouvirDoPaciente(pacienteId): Flow<List<Documento>>` |
+| Documentos do paciente | `DocumentoRepository` (Módulo 3) | `ouvirDoPaciente(pacienteId, limite): Flow<List<Documento>>` (o Início passa `limite = 5`) |
 | Resumos para revisar | `DocumentoRepository` (Módulo 3) | `ouvirPendentes(medicoId): Flow<List<Documento>>` |
-| Próxima consulta | `AgendaRepository` (Módulo 4) | `ouvirProximaConsulta(pacienteId): Flow<Consulta?>` |
+| Próxima consulta | `AgendaRepository` (Módulo 4) | `ouvirProximaConsulta(pacienteId): Flow<List<Consulta>>` — devolve todas as consultas do paciente; quem escolhe a "próxima" é a ViewModel, com `consultaDoMomento` (`ui/comum`), reaplicada a cada minuto |
 | Consultas de hoje | `AgendaRepository` (Módulo 4) | `ouvirConsultasDoDia(medicoId, inicio, fim): Flow<List<Consulta>>` |
 
 > **Combinado entre módulos:** enquanto os PRs v1.6 dos Módulos 3 e 4 não entram na `main`, envolva as funções antigas num `callbackFlow` dentro da sua ViewModel **apenas como ponte provisória**, ou use dados fixos. Quando o PR dos colegas entrar, troque pela função nova.
@@ -405,8 +419,8 @@ class HomeViewModel(
         val nome = flow { emit(authRepo.buscarUsuario(uid).getOrNull()?.nome.orEmpty()) }
         combine(
             nome,
-            agendaRepo.ouvirProximaConsulta(uid),
-            documentoRepo.ouvirDoPaciente(uid).map { it.take(3) }
+            agendaRepo.ouvirProximaConsulta(uid).map { consultaDoMomento(it) },
+            documentoRepo.ouvirDoPaciente(uid, 5)
         ) { n, consulta, docs ->
             HomePacienteUiState.Sucesso(n, consulta, docs) as HomePacienteUiState
         }.catch { e ->

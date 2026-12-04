@@ -103,14 +103,15 @@ app/src/main/java/com/goianinho/medicina/
  │    ├── agenda/            Módulo 4 — Agenda e Chamada em breve
  │    ├── comum/             Componentes compartilhados: Mensagens.kt (erros e avisos padrão),
  │    │                      EstadosDeTela.kt (TelaCarregando, TelaErro, EstadoVazio), AvisoErro,
- │    │                      ConsultaDoMomento e TelaEmConstrucao
+ │    │                      ConsultaDoMomento, NomeDoMedico, Carga, Ticker, FalhaEnvio
+ │    │                      e TelaEmConstrucao
  │    └── theme/             Cores e tipografia
  ├── data/
  │    ├── AppContainer.kt    Cria o Firebase e os 4 repositórios (v1.6)
  │    ├── Constantes.kt      MEDICO_TESTE_ID e nomes das coleções (v1.6)
  │    ├── model/             Classes de dados (Firestore): Usuario, Mensagem, Documento, Horario, Consulta
- │    └── repository/        Acesso ao Firebase — cada módulo tem o seu (Auth, Mensagem, Documento, Agenda),
- │                           mais ErrosAuth, ErrosFirestore e RespostasSimuladas
+ │    └── repository/        Acesso ao Firebase — cada módulo tem o seu (Auth, Chat, Documento, Agenda),
+ │                           mais RespostasSimuladas e ResultadoComTimeout
  └── navigation/             AppNavigation e objeto Rotas (11 rotas)
 ```
 
@@ -138,7 +139,7 @@ O front-end da primeira fase está pronto. Agora cada tela deixa de ser só visu
 |---|---|
 | **1 · Login e Início** | Login real com perfil salvo (aviso se o seletor divergir) · Criar conta grava `usuarios` com `medicoId` e `criadoEm`, e desfaz a conta no Auth se falhar (RN-11, RN-12) · Esqueci a senha · Continuar logado (RF-07) · Sair (RF-37) · Início só lê, em tempo real (RN-10) |
 | **2 · Chat** | Histórico por `donoId` em tempo real · "Goianinho está digitando…" (RF-38) · respostas simuladas com gatilhos e fonte do exame mais recente · se falhar, o texto volta para o campo |
-| **3 · Documentos** | Enviar arquivo e foto (máx. 1280 px, até 700 KB em Base64) · "Ver no documento" com Coil · paciente vê "Aguardando revisão do Dr. X" (RN-05) · Corrigir exige observação (RN-13) |
+| **3 · Documentos** | Enviar arquivo e foto (máx. 1280 px, JPEG de até 700 KB, gravado em Base64) · "Ver no documento" com Coil · paciente vê "Aguardando revisão do Dr. X" (RN-05) · Corrigir exige observação (RN-13) |
 | **4 · Agenda** | Horários livres só a partir de agora (RN-14) · reserva por transação (RN-08) · próxima consulta em tempo real · agenda do médico com status do resumo · chamada mostra aviso "em breve" |
 
 ### Erros a corrigir
@@ -153,7 +154,7 @@ A revisão do código atual (22/11/2026) encontrou **56 erros**, listados com ar
 | 3 · Documentos (D-01 a D-12) | 12 | 3 | Corrigir sem observação; clique duplo duplica documento; app fecha sem câmera |
 | 4 · Agenda (A-01 a A-12) | 12 | 2 | Consulta marcada no dia errado ao trocar de dia; app fecha com horário mal cadastrado |
 
-Os 🔴 são corrigidos **primeiro**, cada um num commit `fix(modulo): ... (ID)`.
+Os 🔴 foram corrigidos **primeiro**, cada um num commit `fix(modulo): ... (ID)`. **Situação em 04/12/2026: os 56 estão corrigidos** — a seção "2. Onde estamos" de cada `doc.md` mostra o estado final.
 
 ### Requisitos de qualidade (todos os módulos)
 

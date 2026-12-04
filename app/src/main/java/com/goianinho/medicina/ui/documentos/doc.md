@@ -305,19 +305,28 @@ O paciente envia um exame, o Goianinho gera um resumo com a fonte de cada ponto,
 
 > **Decisão v1.1 (mantida) — sem Firebase Storage.** O app **não envia o arquivo**. Grava no Firestore só os dados do documento. Foto pequena vai como texto Base64, abaixo de 1 MB.
 
-## 2. Onde estamos (fim da Etapa 1)
+## 2. Onde estamos (estado final da Etapa 2)
 
 | Item | Situação |
 |---|---|
-| `DocumentosScreen`, `RevisaoScreen`, `DocumentosViewModel`, `RevisaoViewModel` | ✅ Telas prontas, gravando e lendo no Firestore |
-| RN-05 no paciente (resumo escondido até a confirmação) | ✅ Já esconde — trocar o texto para "Aguardando revisão do Dr. X" |
-| Confirmar / Corrigir gravam `confirmadoPor`, `confirmadoEm`, `apoioIA` | ✅ |
-| `DocumentoRepository` | ⚠️ Cria `getInstance()`, usa callbacks `onErro`/`onResultado` — migrar para `Flow` + `Result` |
-| Foto | ⚠️ Comprime em JPEG 70% e aceita até 900 KB, **sem reduzir o tamanho**. A v1.6 pede máx. 1280 px e limite de **700 KB** |
-| "Ver no documento" (RF-23) | ❌ Não mostra a foto — usar **Coil** (`AsyncImage`) |
-| Corrigir sem observação (RN-13) | ❌ Botão Corrigir fica habilitado com o campo vazio |
-| Carregamento nos botões (RNF-03) | ⚠️ Conferir Confirmar/Corrigir/Enviar arquivo desabilitados enquanto grava |
-| Responsividade | ⚠️ Conferir 360 dp, deitado e fonte grande |
+| `DocumentosScreen`, `RevisaoScreen`, `DocumentosViewModel`, `RevisaoViewModel` | ✅ Gravando e lendo no Firestore; ViewModels com `Factory` |
+| `DocumentoRepository(db)` | ✅ Listas em `Flow` (`ouvirDoPaciente`, `ouvirPendentes`); `registrar`/`confirmar`/`corrigir` devolvem `Result` com 10 s de limite |
+| Lista do paciente (RF-17) | ✅ Todos os documentos, do mais recente ao mais antigo (`ouvirDoPaciente(pacienteId)` sem limite; o Início e o Chat passam um limite) |
+| Card do documento | ✅ Mais recente em destaque, etiqueta de status colorida, tipo e data de envio (D-12) |
+| RN-05 no paciente | ✅ "Aguardando revisão do Dr. X" com o nome do médico vinculado (D-07) |
+| Confirmar / Corrigir (RN-06) | ✅ Gravam `status`, `observacao`, `confirmadoPor`, `confirmadoEm` e `apoioIA = true` |
+| Corrigir sem observação (RN-13) | ✅ Botão desabilitado com o campo vazio; a ViewModel e o Repository também recusam (D-01) |
+| Clique duplo (RNF-03) | ✅ Flag `salvando` desabilita Enviar arquivo, Tirar foto, Confirmar e Corrigir, com indicador (D-02) |
+| Foto (RF-16) | ✅ `fotoParaBase64`: máx. 1280 px, JPEG 70%, recusa acima de 700 KB de JPEG com `ERRO_FOTO_GRANDE` (D-04) |
+| Sem câmera | ✅ `ActivityNotFoundException` vira aviso; o app não fecha (D-03) |
+| "Ver no documento" (RF-23) | ✅ `FotoDoDocumento` com Coil, fundo de carregamento e texto de erro; sem foto mostra nome, tipo e data (D-06) |
+| Sem internet | ✅ Envio que estoura o tempo fica na fila e mostra `AVISO_DOCUMENTO_NA_FILA` (D-08) |
+| Avisos de sucesso | ✅ Snackbar que some sozinho (D-09) |
+| Observações ao girar a tela | ✅ Guardadas na `RevisaoViewModel` (D-05) |
+| Revisão só para médico | ✅ Confere `perfil == "medico"` (D-11) |
+| Responsividade | ✅ Um único `LazyColumn` dentro de `Box`, sem `Scaffold` interno; `imePadding` na Revisão (D-10) |
+
+**D-01 a D-12: todos resolvidos.**
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
@@ -408,6 +417,7 @@ data class Documento(
 class DocumentoRepository(private val db: FirebaseFirestore) {
     private val col = db.collection(COL_DOCUMENTOS)
 
+    // No código real há um parâmetro opcional `limite: Long? = null` (o Início usa 5 e o Chat usa 1)
     fun ouvirDoPaciente(pacienteId: String): Flow<List<Documento>> = callbackFlow {
         val registro = col.whereEqualTo("pacienteId", pacienteId)
             .orderBy("enviadoEm", Query.Direction.DESCENDING)
@@ -493,8 +503,8 @@ val tirarFoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePi
 @Composable
 fun FotoDoDocumento(doc: Documento) {
     if (doc.imagemBase64.isBlank()) {
-        // Sem foto: mostra os dados (nome, tipo, data)
-        Text("${doc.nome} · ${doc.tipo.uppercase()}")
+        // Sem foto: mostra os dados — "Exame.pdf · PDF · 24/10 às 09:30" (DocumentosRegras.kt)
+        Text(dadosDoDocumento(doc))
         return
     }
     val bytes = remember(doc.id) { Base64.decode(doc.imagemBase64, Base64.DEFAULT) }

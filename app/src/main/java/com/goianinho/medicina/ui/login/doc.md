@@ -303,20 +303,28 @@ viewModelScope.launch {
 
 **Na v1.6 o objetivo é: login funcional de verdade, não só visual.** O Módulo 1 entra **primeiro** na `main`, porque os Módulos 2, 3 e 4 dependem de usuário logado.
 
-## 2. Onde estamos (fim da Etapa 1)
+## 2. Onde estamos (estado final da Etapa 2)
 
 | Item | Situação |
 |---|---|
-| `LoginScreen`, `LoginViewModel`, `CadastroScreen`, `CadastroViewModel`, `SeletorPerfil` | ✅ Telas prontas e ligadas ao `AuthRepository` |
-| Entrar / Criar conta / Esqueci a senha | ✅ Funcionam, com `suspend` + `await()` |
-| `AuthRepository` | ⚠️ Cria `FirebaseAuth`/`FirebaseFirestore` com `getInstance()` e **lança** exceção para a ViewModel (`!!` e `throw`) |
-| Mensagens de erro | ⚠️ Vêm de `traduzirErroAuth` — passam a vir de `mensagemDeErro` |
-| Manter logado (RF-07) | ✅ Funciona pelo `LoginViewModel.verificarSessao()` (o Login mostra carregamento e pula para o Início). ⚠️ Falha sem aviso (ver L-04) |
-| Perfil divergente do seletor | ❌ Não avisa "Sua conta é de médico/paciente" |
-| Criar conta | ❌ Não grava `medicoId` nem `criadoEm`; se a gravação em `usuarios` falhar, sobra conta pela metade no Auth (RN-11) |
-| Validação | ⚠️ Não valida formato do e-mail e mostra o erro num texto só, não embaixo do campo |
-| Botão "Continuar com Google" | ❌ Não faz nada (viola RNF-01) |
-| Responsividade | ❌ Sem `imePadding`, sem `widthIn(max = 600.dp)` |
+| `LoginScreen`, `LoginViewModel`, `CadastroScreen`, `CadastroViewModel`, `SeletorPerfil` | ✅ ViewModels com `Factory`; telas com `collectAsStateWithLifecycle` |
+| `AuthRepository(auth, db)` | ✅ Recebe as instâncias do `AppContainer`; toda função devolve `Result` com limite de 10 s (`comTimeout`); nada de `!!`/`throw` chega à tela |
+| Mensagens de erro | ✅ `mensagemDeErro` (as antigas `traduzirErroAuth`/`traduzirErroFirestore` foram apagadas) |
+| Entrar (RF-01, RN-01) | ✅ Abre o Início do perfil **salvo**; se o perfil não for lido depois do `signIn`, faz `signOut()` (L-03) |
+| Perfil divergente do seletor | ✅ Snackbar "Sua conta é de médico/paciente." e segue para o Início certo (L-05) |
+| Criar conta (RF-04, RN-11, RN-12) | ✅ Grava `medicoId` e `criadoEm`; se o `set()` falhar, apaga o usuário do Auth (`NonCancellable`) |
+| Depois de criar a conta | ✅ Volta ao Login com "Conta criada! Entre com seu e-mail e senha." e o e-mail preenchido (L-10) |
+| Esqueci minha senha (RF-05) | ✅ Texto neutro "Se o e-mail estiver cadastrado, enviamos um link."; sem internet mostra "Sem conexão…" |
+| Manter logado (RF-07) | ✅ `verificarSessao()`; sem internet mostra `TelaErro` com "Tentar de novo" e "Entrar com outra conta"; perfil apagado derruba a sessão (L-04) |
+| Validação (RNF-06) | ✅ `Patterns.EMAIL_ADDRESS`, senha 6+ e nome, com erro embaixo do campo |
+| Botão "Continuar com Google" | ✅ Snackbar `AVISO_GOOGLE` (RNF-01) |
+| Carregamento (RNF-03) | ✅ Botões e campos desabilitados, indicador no botão |
+| Logcat (RNF-07) | ✅ `Log.e("Goianinho", …)` nas falhas de entrar, sessão, senha e cadastro, sem e-mail nem senha |
+| Responsividade | ✅ `imePadding`, `verticalScroll`, `widthIn(max = 600.dp)`, `heightIn` nos botões |
+
+**L-01 a L-12: todos resolvidos.**
+
+**Pendente (passo do líder):** `MEDICO_TESTE_ID` em `data/Constantes.kt` ainda é o texto provisório; enquanto não for trocado pelo UID real, o vínculo RN-12 grava um id que não existe.
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
@@ -413,8 +421,8 @@ class AuthRepository(
         }
     }
 
-    // RF-04 + RN-11 + RN-12
-    suspend fun criarConta(nome: String, email: String, senha: String, perfil: String): Result<Unit> =
+    // RF-04 + RN-11 + RN-12 (no código real o runCatching + withTimeout vira o helper comTimeout)
+    suspend fun criarConta(nome: String, email: String, senha: String, perfil: String): Result<Usuario> =
         runCatching {
             withTimeout(10_000) {
                 val user = auth.createUserWithEmailAndPassword(email, senha).await().user
@@ -426,9 +434,10 @@ class AuthRepository(
                 try {
                     db.collection(COL_USUARIOS).document(user.uid).set(usuario).await()
                 } catch (e: Exception) {
-                    runCatching { user.delete().await() }   // RN-11: não deixa conta pela metade
+                    withContext(NonCancellable) { runCatching { user.delete().await() } }   // RN-11
                     throw e
                 }
+                usuario
             }
         }
 

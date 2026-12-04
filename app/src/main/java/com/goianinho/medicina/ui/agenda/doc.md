@@ -303,19 +303,27 @@ O paciente marca e acompanha consultas; o médico vê o dia com um briefing pron
 
 **Médico:** card do paciente atual com o briefing do Goianinho e os botões "Ver resumo" e "Iniciar"; lista das próximas consultas com status do resumo e dica de engajamento.
 
-## 2. Onde estamos (fim da Etapa 1)
+## 2. Onde estamos (estado final da Etapa 2)
 
 | Item | Situação |
 |---|---|
-| `AgendaPacienteScreen`, `AgendaMedicoScreen`, `ChamadaEmBreveScreen`, `AgendaViewModel` | ✅ Telas prontas, lendo e gravando no Firestore |
-| Reserva com transação (RN-08) e mensagem de horário ocupado | ✅ |
-| Horários que já passaram somem da grade (RN-14) | ✅ Filtrado na ViewModel e reaplicado a cada minuto — manter |
-| Status do resumo vindo do Módulo 3 (RF-28) | ✅ |
-| `AgendaRepository` | ⚠️ Usa `Firebase.firestore`, callbacks e `ListenerRegistration` — migrar para `Flow` + `Result` |
-| Mensagens de erro | ⚠️ Vêm de `traduzirErroFirestore` — passam a vir de `mensagemDeErro` |
-| "Entrar na chamada" / "Iniciar" | ⚠️ Abrem a Chamada em breve — falta o texto padrão do aviso RNF-01 |
-| Botão Confirmar durante a reserva | ⚠️ Conferir que fica desabilitado (clique duplo = duas consultas) |
-| Responsividade | ⚠️ Grade com `heightIn(max = 200.dp)` fixa; conferir deitado e fonte grande |
+| `AgendaPacienteScreen`, `AgendaMedicoScreen`, `ChamadaEmBreveScreen`, `AgendaViewModel` | ✅ Lendo e gravando no Firestore; `AgendaViewModel` com `Factory` |
+| `AgendaRepository(db)` | ✅ `ouvirHorariosLivres`, `ouvirConsultasDoDia` e `ouvirProximaConsulta` em `Flow`; `reservar` devolve `Result` |
+| Reserva (RN-08) | ✅ Transação; conflito lança `HorarioOcupadoException` → "Esse horário acabou de ser reservado. Escolha outro." |
+| Dia errado ao trocar de dia (A-01) | ✅ Cada `HorarioUi` guarda a própria `data` e o `instante`; a reserva usa os dados do horário, não o dia selecionado |
+| Horário mal cadastrado (A-02) | ✅ Data/hora inválida é ignorada com `Log.e`; o app não fecha |
+| RN-14 | ✅ Seletor começa hoje (14 dias); horários de hoje que já passaram saem da grade, com o filtro **reaplicado a cada minuto** (`tickerDeUmMinuto`). A reserva confere de novo e recusa com `ERRO_HORARIO_PASSOU` |
+| Próxima consulta (A-06) | ✅ `ouvirProximaConsulta` devolve a lista crua; a ViewModel escolhe com `consultaDoMomento` (sem canceladas nem passadas), a cada minuto |
+| Carregando / Erro (A-04, A-07) | ✅ `UiState` selado; a grade e a próxima consulta têm Carregando e Erro próprios, com "Tentar de novo" |
+| Consulta marcada (A-05) | ✅ Snackbar "Consulta marcada para Qui, 24/10 às 09:30!" |
+| Agenda do médico (RF-27, RF-28) | ✅ Consultas do dia em ordem de hora, sem canceladas; status do resumo vindo de `ouvirPendentes`. Se a fila falhar, o status fica "indisponível", nunca "sem pendência" |
+| Dia que vira (A-11) | ✅ Dias do seletor e intervalo "hoje" recalculados pelo ticker |
+| "Entrar na chamada" / "Iniciar" | ✅ Abrem a Chamada em breve com `AVISO_VIDEOCHAMADA` (A-12) |
+| Clique duplo | ✅ Confirmar desabilitado com indicador e grade bloqueada durante a reserva |
+| Responsividade | ✅ `FlowRow` sem altura fixa, `heightIn(min = …)`, `verticalScroll` e `widthIn(max = 600.dp)` (A-03, A-08) |
+| Textos | ✅ `nomeDoMedico` (A-09) e plural certo com `rotuloDeConsultas` (A-10) |
+
+**A-01 a A-12: todos resolvidos.**
 
 ## 3. O que fazer na v1.6 (sua lista de tarefas)
 
@@ -430,8 +438,10 @@ class AgendaRepository(private val db: FirebaseFirestore) {
             }
         }
 
-    // ouvirConsultasDoDia(medicoId, inicio, fim) e ouvirProximaConsulta(pacienteId):
-    // mesmas consultas da Etapa 1, no formato callbackFlow acima.
+    // ouvirConsultasDoDia(medicoId, inicio, fim): Flow<List<Consulta>> e
+    // ouvirProximaConsulta(pacienteId): Flow<List<Consulta>> — no formato callbackFlow acima.
+    // ouvirProximaConsulta devolve TODAS as consultas do paciente; a ViewModel escolhe a próxima
+    // com consultaDoMomento (ui/comum/ConsultaDoMomento.kt).
 }
 
 // HorarioOcupadoException já existe em ui/comum/Mensagens.kt (importe de lá; não declare de novo)

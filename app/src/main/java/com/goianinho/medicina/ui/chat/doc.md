@@ -325,7 +325,8 @@ viewModelScope.launch {
 | Botão de voz | ✅ Mostra o aviso "em breve" (RNF-01) |
 | Responsividade | ✅ `imePadding`, bolha com largura proporcional, hora "agora" quando `criadaEm` é nulo |
 | Envio liberado | ✅ Só com o contexto carregado (`contextoPronto`, C-05); erro de leitura vira `TelaErro` com "Tentar de novo" (C-10) |
-| Contadores do médico | ✅ Mostram "–" enquanto são `null` (C-06); "hoje" recalculado à meia-noite (C-11) |
+| Contadores do médico | ✅ Mostram "–" enquanto são `null` (C-06); "hoje" recalculado à meia-noite com o `tickerDeUmMinuto` de `ui/comum/Ticker.kt` (C-11) |
+| Coleta do estado | ✅ As duas telas usam `collectAsStateWithLifecycle()` (padrão L-12) |
 
 **C-01 a C-11: todos resolvidos**, cada um no seu commit `fix(chat): ...`.
 
