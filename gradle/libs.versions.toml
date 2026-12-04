@@ -13,6 +13,8 @@ googleServices = "4.5.0"
 navigationCompose = "2.9.8"
 coroutinesPlayServices = "1.10.2"
 coil = "2.7.0"
+# Plugin >= 1.8x e necessario para o AGP 9 (TestedExtension). A lib fica em 1.52.0 por causa do
+# Compose BOM 2024.09 (lib mais nova -> NoSuchMethodError Composer.shouldExecute). Suba a lib junto com composeBom.
 roborazzi = "1.81.0"
 roborazziLib = "1.52.0"
 robolectric = "4.16"
@@ -47,5 +49,4 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
-
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

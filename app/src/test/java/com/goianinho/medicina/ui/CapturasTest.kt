@@ -13,6 +13,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w390dp-h844dp-xxhdpi", sdk = [35], application = android.app.Application::class)
 class CapturasTest {
     @Test
+    @Config(qualifiers = "w390dp-h2400dp-xxhdpi")
     fun componentes() = captureRoboImage("build/outputs/roborazzi/00-componentes.png") {
         PreviewComponentes()
     }

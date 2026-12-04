@@ -2,6 +2,8 @@ package com.goianinho.medicina.ui.comum.visual
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import com.goianinho.medicina.ui.theme.VerdeClaro
 import com.goianinho.medicina.ui.theme.VerdeEscuro
 
 /** Todos os componentes compartilhados numa tela só, para conferência visual. */
+@OptIn(ExperimentalLayoutApi::class)
 @Preview(showBackground = true, heightDp = 2200)
 @Composable
 internal fun PreviewComponentes() {
@@ -35,10 +38,10 @@ internal fun PreviewComponentes() {
         ) {
             CabecalhoTela("Documentos", onSair = {}, subtitulo = "O Goianinho lê, resume e leva para o seu médico revisar.", linhaAcima = "Quinta, 24 de setembro")
             RotuloSecao("Acompanhamento", "Ver todas", {})
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Etiqueta("Aguardando médico", TipoEtiqueta.Alerta)
                 Etiqueta("Confirmado", TipoEtiqueta.Ok)
-                Etiqueta("Corrigido", TipoEtiqueta.Corrigido, compacta = true)
+                Etiqueta("Corrigido", TipoEtiqueta.Corrigido)
                 Etiqueta("Arquivado", TipoEtiqueta.Neutro)
             }
             LinhaLista("Hemograma completo", "Enviado hoje · PDF", onClick = {},

@@ -42,6 +42,8 @@ fun Etiqueta(texto: String, tipo: TipoEtiqueta, compacta: Boolean = false) {
         text = texto,
         style = MaterialTheme.typography.labelSmall,
         color = cor,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
             .background(fundo, RoundedCornerShape(50))
             .padding(horizontal = if (compacta) 8.dp else 10.dp, vertical = if (compacta) 4.dp else 6.dp)
