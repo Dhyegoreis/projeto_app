@@ -76,7 +76,10 @@ O objetivo é deixar a base pronta para publicar as regras e fechar as dívidas 
   - `uid` nulo vira `Erro(ERRO_SESSAO_EXPIRADA)`.
 - A reserva usa `horario.medicoId = medicoId do perfil` e `pacienteId = uid`.
 - `PACIENTE_ID` e o import de `MEDICO_TESTE_ID` saem do arquivo.
-- Um commit para cada ID: o PA-01 cobre o paciente e a reserva, o PA-02 cobre o médico e o `medicoId` do paciente.
+- Um commit para cada ID:
+  - o **PA-01** cobre todo o lado do paciente: o `uid` logado, o `medicoId` vindo do perfil (horários, próxima consulta e reserva) e a saída de `PACIENTE_ID`. O `medicoId` do paciente fica no PA-01 porque o perfil é carregado uma vez só e alimenta tudo; separar deixaria um commit intermediário que reserva com o uid real e o médico de teste;
+  - o **PA-02** cobre o lado do médico (`consultasHojeFlow` e `pendentesFlow` com o uid logado) e a saída do import de `MEDICO_TESTE_ID`.
+- `tentarDeNovoPerfil()` é um método da `AgendaViewModel`, porque mexe no contador de retry privado.
 
 **1.3 PA-04 — sem textos provisórios na Agenda**
 - `medicoNome` do paciente: o nome do médico vem de `buscarUsuario(medicoId)` e é exibido com `nomeDoMedico`. Se a busca do nome falhar, mostra `"Doutor(a)"` e registra `Log.e`. A tela não fica em erro por causa disso.
@@ -92,9 +95,10 @@ O objetivo é deixar a base pronta para publicar as regras e fechar as dívidas 
 
 **1.5 PD-01 — sem documento duplicado quando falta internet**
 - Um helper único de timeout: `resultadoComTimeout(ms, bloco)` sai de `ChatRepository.kt` e vai para `data/repository/ResultadoComTimeout.kt`, sem mudar o comportamento. Ele devolve `Result.failure(TimeoutCancellationException)` no timeout e relança outra `CancellationException`. O Chat continua usando o helper, com 3 s.
-- `DocumentoRepository.registrar` usa o helper com 10 s.
+- Uma regra única para "timeout = na fila": `FalhaEnvio` e `classificarFalha` saem de `ui/chat/ChatRegras.kt` e vão para `ui/comum/FalhaEnvio.kt`, sem mudar o comportamento. O Chat e o Documentos usam a mesma função; não se cria uma segunda regra (como um `ehNaFila`).
+- `DocumentoRepository.registrar` usa o helper com 10 s. Isso também resolve o `registrar` do PD-06 (o `runCatching` sai). O commit é do PD-01, e o PR registra que o `registrar` do PD-06 entrou nele; o commit do PD-06 cuida do `decidir`.
 - No `DocumentosViewModel.gravar`:
-  - falha por `TimeoutCancellationException` (o `add()` fica na fila do Firestore) mostra a nova constante `AVISO_DOCUMENTO_NA_FILA = "Sem conexão. Seu documento será enviado quando a internet voltar."` como `mensagem`, e não como `erro`. `salvando` volta para `false`, e o aviso não pede para tentar de novo.
+  - falha com `classificarFalha(e) == NA_FILA` (timeout: o `add()` fica na fila do Firestore) mostra a nova constante `AVISO_DOCUMENTO_NA_FILA = "Sem conexão. Seu documento será enviado quando a internet voltar."` como `mensagem`, e não como `erro`. `salvando` volta para `false`, e o aviso não pede para tentar de novo.
   - Qualquer outra falha continua como `erro = mensagemDeErro(e)`.
 - A classificação "timeout = na fila" vale só para o `registrar`. `confirmar` e `corrigir` continuam mostrando erro.
 
@@ -129,9 +133,9 @@ sealed interface HomeUiState {
   - Com o perfil carregado, `combine` das listas do perfil.
 - Cada lista é envolvida em um resultado (`Carregando`/`Sucesso`/`Erro`), com `catch` + `Log.e` **dentro**. Assim, uma lista que falha não derruba as outras (PH-03).
   - O painel fica `Carregando` até **todas** as listas emitirem (H-02).
-  - Uma lista em `Erro` vira `aviso` no topo, e a lista aparece vazia.
+  - Uma lista em `Erro` vira `aviso` no topo, e a lista aparece vazia. **O "Tentar de novo" continua ao lado do `aviso`** (como o `TextButton` que hoje acompanha o `bloqueio`) e chama `recarregar()`. Sem ele não há como recuperar: a lista que falhou termina o fluxo dela, e isso seria a volta do H-03.
 - A próxima consulta do paciente vem de `combine(agendaRepo.ouvirProximaConsulta(uid), ticker)` com `consultaDoMomento`, no mesmo molde da Agenda.
-- **Dia que vira (H-05):** a chave do dia vem de um `ticker` de 1 minuto, com `distinctUntilChanged`. Ela alimenta `dataHoje` e o intervalo de `ouvirConsultasDoDia` (via `flatMapLatest`). AGORA/PRÓXIMA é recalculado a cada tick.
+- **Dia que vira (H-05):** a chave do dia vem de um `ticker` de 1 minuto (`tickerDeUmMinuto`, que sai do `AgendaViewModel` e vai para `ui/comum/Ticker.kt`, usado pela Agenda e pelo Início; a cópia privada do `AgendaRepository` é apagada na 2.3), com `distinctUntilChanged`. Ela alimenta `dataHoje` e o intervalo de `ouvirConsultasDoDia` (via `flatMapLatest`). AGORA/PRÓXIMA é recalculado a cada tick.
 - Nome do médico do paciente e nomes dos pacientes do médico: mesmo cache em `StateFlow`, como na 1.3.
 - Sai do arquivo: `ListenerRegistration`, `onCleared` manual, `fontesQueChegaram`, `mostrarErro` e o relógio em `Job`. `sair()` continua chamando `auth.sair()`.
 - `HomePacienteScreen` e `HomeMedicoScreen` passam a fazer `when` no estado. `Erro` mostra a `TelaErro` com "Tentar de novo" no lugar do painel (PH-03). `aviso` aparece no topo, como hoje. O visual de `Sucesso` não muda.
@@ -146,7 +150,7 @@ Apagar as funções de callback de `AgendaRepository` (`ouvirConsultasDoDia` e `
 |---|---|
 | PA-06 | `AgendaRepository(private val db: FirebaseFirestore)` sem valor padrão. Tirar o comentário sobre isso. |
 | PD-02 | O mesmo no `DocumentoRepository`. |
-| PA-07 | Se `pendentesFlow` falhar, ele emite `null` ("indisponível") em vez de `emptySet()`. `resumoPendente` passa a ser `Boolean?`. A `AgendaMedicoScreen` mostra `"–"` no selo quando o valor é `null`, e `AgendaMedicoUiState.Sucesso` ganha `aviso: String?` com a mensagem do erro. |
+| PA-07 | Se `pendentesFlow` falhar, ele emite `null` ("indisponível") em vez de `emptySet()`. `resumoPendente` passa a ser `Boolean?`. A `AgendaMedicoScreen` mostra `"–"` no selo quando o valor é `null`, e `AgendaMedicoUiState.Sucesso` ganha `aviso: String?` com a mensagem do erro. O `pendentesFlow` passa a ficar dentro de `retryMedico.flatMapLatest`, e a tela mostra "Tentar de novo" (`recarregarMedico`) ao lado do `aviso`. Sem isso, a fila que falhou termina o fluxo e o médico fica com "–" para sempre. |
 | PA-08 | `reservar` usa `resultadoComTimeout(10_000)`. A exceção de horário ocupado lançada dentro da transação continua virando `Result.failure`. |
 | PD-06 | `registrar` (já feito em 1.5) e `decidir` usam `resultadoComTimeout(10_000)`. |
 | PD-03 | Hoje o botão "Tentar de novo" só aparece quando a lista falha (`erroNaLista`). Se a busca do perfil falha, a tela mostra o erro sem nenhum botão, e o usuário fica preso. Correção (decisão de Claude): `tentarDeNovo` repete o fluxo inteiro: sessão → perfil → checagens (sem médico; D-11 só médico) → lista. Extrair `iniciar()`, chamado pelo `init` e pelo retry, que cancela o `jobLista` anterior. O estado ganha `podeTentarDeNovo` (true quando a lista ou o perfil falham por erro de rede ou outro erro, false para sessão expirada, sem médico ou "só para médicos"). `DocumentosScreen` e `RevisaoScreen` mostram o botão com base nele, no lugar de `erroNaLista`. Quando o paciente não tem médico, a lista continua carregando como hoje, para ele ver os documentos antigos. |
@@ -155,7 +159,7 @@ Apagar as funções de callback de `AgendaRepository` (`ouvirConsultasDoDia` e `
 | PL-02 | `git mv ContaRecemcriada.kt ContaRecemCriada.kt`. **Fica de fora:** trocar o objeto global pelo `savedStateHandle`, porque isso mexe na `navigation/` e o item diz "se der". Registrar no PR. |
 | PC-01 | O Chat (`ChatRegras`, `RespostasSimuladas` e as telas) passa a usar `ui/comum/nomeDoMedico`. Apagar `nomeDoMedicoChat` e os testes dele. Com isso, `data` deixa de importar de `ui.chat` e passa a importar de `ui.comum`, como `AgendaRepository` e `DocumentoRepository` já fazem. Mover `ui/comum` para outra camada fica fora deste trabalho. Fecha o PG-01. |
 | PC-02 | Em `ui/comum/Mensagens.kt`: `ERRO_SESSAO_EXPIRADA = "Sessão expirada. Entre novamente."`, `ERRO_SEM_MEDICO = "Você ainda não tem um médico vinculado. Peça para a clínica vincular sua conta."` e `ERRO_PERFIL_INVALIDO = "Perfil de usuário inválido."`. Usar em Chat, Início, Documentos, Revisão e Agenda, inclusive no texto da `HomePacienteScreen`. Apagar a constante local do Chat. |
-| PC-03 | Alinhar o `ui/chat/doc.md` ao código: `ChatRepository(db)`, `fun enviar(...): Boolean`, `itemsIndexed` e `podeEnviar`. |
+| PC-03 | Alinhar o `ui/chat/doc.md` ao código: `ChatRepository(db)`, `fun enviar(...): Boolean`, `itemsIndexed` e `podeEnviar`. O parágrafo "Estado da base (decisão B)" (linha 123), que ainda cita `MensagemRepository()`, `DocumentoRepository()` e `AgendaRepository()` sem argumentos, é o mesmo nos **5** `doc.md`: corrigir nos cinco, no mesmo commit. |
 | PC-04 | Nos 5 `doc.md`, o grep do teste rápido passa a ser `grep -rn "Firebase\.\|FirebaseFirestore.getInstance\|FirebaseAuth.getInstance"`. |
 | PC-05 | A boas-vindas do `ChatPacienteScreen` passa a dizer "…levar tudo pronto para a consulta". |
 
@@ -169,13 +173,13 @@ As constantes do PC-02 são usadas antes, nas fases 1 e 2. Então o commit do PC
   - **Agenda:** `horarioUiValido`, `horarioAindaValeAPena`, `proximosDias`, `intervaloDoDia`, `rotuloDeConsultas`.
   - **Login:** as regras de nome e senha do `LoginViewModel`/`CadastroViewModel`. **O e-mail fica de fora:** ele é validado com `android.util.Patterns`, que vale `null` na JVM. Trocar por uma regex própria mudaria quais e-mails são aceitos. Decisão de Claude: registrar no PR.
   - **Início:** a escolha de AGORA/PRÓXIMA e a montagem de `dataHoje`.
-  - **Documentos:** a regra de tamanho do `fotoParaBase64`, se puder ser separada do `Bitmap`; caso contrário, registrar no PR por que ficou de fora.
+  - **Documentos:** as regras do `fotoParaBase64` separadas do `Bitmap` em `DocumentosRegras.kt`: `escalaDaFoto(largura, altura)` (fator para o lado maior caber em 1280 px, nunca maior que 1) e `cabeNoLimite(tamanhoEmBytes)` (até 700 KB). O `fotoParaBase64` passa a chamar as duas. Só a compressão JPEG e o Base64, que dependem do Android, ficam sem teste.
 - Onde a função chama `Log.e`, o teste precisa de `unitTests.isReturnDefaultValues = true`. Conferir se já está no `build.gradle.kts`; se não estiver, a alternativa é tirar o `Log` da função pura. Não mexer no Gradle sem necessidade.
 
 ### Fase 5 — Fechamento
 
 - Marcar `[x]` em tudo o que foi resolvido no `Pendencias-v1.6.md`.
-- Na descrição do PR: a tabela A-XX → commit (PA-09); o H-07 sem efeito pela RN-12 e o H-09 resolvido pela Agenda (PH-04); a decisão do texto na fila do Chat (PC-06); os commits que juntam C-05+C-11 e C-06+C-09 (PC-07); o PL-02 parcial; e o PD-05 para depois.
+- Na descrição do PR: a tabela A-XX → commit (PA-09); o H-07 sem efeito pela RN-12 e o H-09 resolvido pela Agenda (PH-04); a decisão do texto na fila do Chat (PC-06); os commits que juntam C-05+C-11 e C-06+C-09 (PC-07); o PL-02 parcial; o `registrar` do PD-06 que entrou no commit do PD-01; e o PD-05 para depois.
 - O PR vai para a `feature/chat-ia`, ou para a `main` se a `feature/chat-ia` já tiver sido mergeada. Abrir só quando o Dhyego pedir.
 
 ## 6. Verificação
@@ -197,7 +201,8 @@ As constantes do PC-02 são usadas antes, nas fases 1 e 2. Então o commit do PC
   - agenda do médico com nomes;
   - "Tentar de novo" do médico em modo avião;
   - enviar documento em modo avião (aparece o aviso "na fila" e não duplica);
-  - Início dos dois perfis com uma lista falhando.
+  - Início dos dois perfis com uma lista falhando: aparece o aviso com "Tentar de novo", e o botão traz a lista de volta;
+  - Agenda do médico com a fila de pendentes falhando: aparece "–" e o aviso, e o "Tentar de novo" traz os selos de volta.
 
 ## 7. O que fica com quem implementa
 

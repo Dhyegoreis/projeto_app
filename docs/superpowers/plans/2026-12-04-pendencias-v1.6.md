@@ -4,9 +4,11 @@
 
 **Goal:** Resolver todas as pendências de código do `docs/Pendencias-v1.6.md` (menos o PD-05), deixando a base pronta para publicar o `firestore.rules`.
 
-**Architecture:** O trabalho segue em fases, na ordem das dependências: primeiro os bloqueadores, depois o Início em `Flow` e o fim das pontes, os ajustes 🟡, os testes e o fechamento. Para não repetir código, entram três helpers compartilhados:
+**Architecture:** O trabalho segue em fases, na ordem das dependências: primeiro os bloqueadores, depois o Início em `Flow` e o fim das pontes, os ajustes 🟡, os testes e o fechamento. Para não repetir código, entram estes helpers compartilhados:
 - `Carga<T>` + `Flow.comoCarga()` em `ui/comum`, para listas que falham sozinhas;
 - `resultadoComTimeout` em `data/repository`, para escritas que relançam o cancelamento;
+- `FalhaEnvio` + `classificarFalha` em `ui/comum`, a regra única de "timeout = na fila" (Chat e Documentos);
+- `tickerDeUmMinuto` em `ui/comum`, para a Agenda e o Início;
 - as constantes de erro em `Mensagens.kt`.
 
 Cada ID ganha o seu commit.
@@ -29,10 +31,10 @@ Cada ID ganha o seu commit.
 ## Review Focus
 
 1. **Paciente com `medicoId` vazio ou com o valor de exemplo `COLOQUE_AQUI...`** abre a Agenda. Com o valor vazio, espera-se `ERRO_SEM_MEDICO`. Com o valor de exemplo, espera-se uma grade vazia, sem crash. A Task 5 testa o caso vazio em `avaliarPerfilPaciente`.
-2. **Uma lista falha e as outras não.** No Início ou na Agenda do médico, o painel continua com as outras listas e mostra um aviso. Não pode virar tela de erro inteira nem dado falso. A Task 4 (`comoCarga` não termina o fluxo de fora) e a Task 9 (`avisoDasListas`) testam isso.
+2. **Uma lista falha e as outras não.** No Início ou na Agenda do médico, o painel continua com as outras listas e mostra um aviso **com "Tentar de novo"**. Não pode virar tela de erro inteira nem dado falso, e o aviso não pode ficar sem saída: a lista que falhou termina o fluxo dela, então o botão é o único jeito de recuperar. A Task 4 (`comoCarga` não termina o fluxo de fora) e a Task 9 (`avisoDasListas`) testam a parte pura; o botão e o retry (Tasks 8 e 9) são conferidos na revisão do código.
 3. **"Tentar de novo" repetido várias vezes** precisa reiniciar o fluxo, sem acumular listeners nem jobs. Os retries usam `MutableStateFlow` + `flatMapLatest`. O Documentos e a Revisão cancelam o `jobLista` antes. Isso é conferido na revisão do código, porque não há como testar sem Firestore.
 4. **Nome do médico com só o título, em caixa mista ou com espaços** (`" dra "`, `"DR."`). Espera-se `"Doutor(a)"` e nunca `"Dr. Dr"`. A Task 2 testa.
-5. **O documento fica na fila e o usuário toca de novo.** Não pode subir um segundo documento por causa de uma mensagem de erro que pediu para repetir. A Task 3 testa `ehNaFila`, e a mensagem vira o aviso de "na fila".
+5. **O documento fica na fila e o usuário toca de novo.** Não pode subir um segundo documento por causa de uma mensagem de erro que pediu para repetir. A Task 3 testa `classificarFalha` (agora em `ui/comum`), e a mensagem vira o aviso de "na fila".
 
 ---
 
@@ -91,27 +93,35 @@ Cada ID ganha o seu commit.
 
 **Files:**
 - Create: `app/src/main/java/com/goianinho/medicina/data/repository/ResultadoComTimeout.kt` (mover `TIMEOUT_GRAVAR_MS` e `resultadoComTimeout` de `ChatRepository.kt`, sem mudar o comportamento; o import de `ChatRegrasTest` continua o mesmo, porque o pacote não muda)
-- Modify: `data/repository/ChatRepository.kt`, `data/repository/DocumentoRepository.kt` (`registrar`), `ui/documentos/DocumentosViewModel.kt` (`gravar`), `ui/comum/Mensagens.kt`
-- Create: `app/src/main/java/com/goianinho/medicina/ui/documentos/DocumentosRegras.kt`
-- Test: `app/src/test/java/com/goianinho/medicina/ui/documentos/DocumentosRegrasTest.kt`
+- Create: `app/src/main/java/com/goianinho/medicina/ui/comum/FalhaEnvio.kt` (mover `enum class FalhaEnvio` e `fun classificarFalha` de `ui/chat/ChatRegras.kt`, sem mudar o comportamento)
+- Modify: `data/repository/ChatRepository.kt`, `data/repository/DocumentoRepository.kt` (`registrar`), `ui/chat/ChatRegras.kt`, `ui/chat/ChatViewModel.kt` (import de `ui.comum.classificarFalha`/`FalhaEnvio`), `ui/documentos/DocumentosViewModel.kt` (`gravar`), `ui/comum/Mensagens.kt`
+- Test: `app/src/test/java/com/goianinho/medicina/ui/comum/FalhaEnvioTest.kt` (os testes `timeout_ficaNaFila` e `permissaoNegada_recusada` saem do `ChatRegrasTest` e vêm para cá), `ui/comum/MensagensTest.kt`
 
 **Interfaces:**
-- Produces: `internal suspend fun <T> resultadoComTimeout(ms: Long = TIMEOUT_GRAVAR_MS, bloco: suspend () -> T): Result<T>` (a assinatura atual); `internal fun ehNaFila(falha: Throwable): Boolean`; `const val AVISO_DOCUMENTO_NA_FILA = "Sem conexão. Seu documento será enviado quando a internet voltar."`
+- Produces: `internal suspend fun <T> resultadoComTimeout(ms: Long = TIMEOUT_GRAVAR_MS, bloco: suspend () -> T): Result<T>` (a assinatura atual); `enum class FalhaEnvio { NA_FILA, RECUSADA }` e `fun classificarFalha(e: Throwable): FalhaEnvio` em `com.goianinho.medicina.ui.comum` (as de hoje, só mudam de pacote); `const val AVISO_DOCUMENTO_NA_FILA = "Sem conexão. Seu documento será enviado quando a internet voltar."`
+- **Não criar** uma segunda regra (como `ehNaFila`): o Documentos usa o mesmo `classificarFalha` do Chat.
 
 - [ ] **Step 1: Teste**
 ```kotlin
-@Test fun timeout_ehNaFila() = runBlocking {
-    val falha = runCatching { withTimeout(1) { delay(50) } }.exceptionOrNull()!!
-    assertTrue(ehNaFila(falha))
-}
-@Test fun recusa_naoEhNaFila() = assertFalse(ehNaFila(
-    FirebaseFirestoreException("x", FirebaseFirestoreException.Code.PERMISSION_DENIED)))
-@Test fun avisoNaFila() = assertEquals(
+// FalhaEnvioTest.kt (package ui.comum)
+@Test fun timeout_ficaNaFila() = assertEquals(
+    FalhaEnvio.NA_FILA,
+    classificarFalha(runBlocking { resultadoComTimeout(ms = 10) { delay(100) } }.exceptionOrNull()!!)
+)
+@Test fun permissaoNegada_recusada() = assertEquals(
+    FalhaEnvio.RECUSADA,
+    classificarFalha(FirebaseFirestoreException("x", FirebaseFirestoreException.Code.PERMISSION_DENIED))
+)
+// MensagensTest.kt
+@Test fun avisoDocumentoNaFila() = assertEquals(
     "Sem conexão. Seu documento será enviado quando a internet voltar.", AVISO_DOCUMENTO_NA_FILA)
 ```
-- [ ] **Step 2:** Rodar → FAIL
-- [ ] **Step 3:** Mover o helper. Fazer `registrar` usar `resultadoComTimeout(10_000) { col.add(...).await() }.map { }`. No `gravar`, falha com `ehNaFila` vira `copy(salvando = false, mensagem = AVISO_DOCUMENTO_NA_FILA)`, e qualquer outra falha continua como `erro = mensagemDeErro(e)`. `ehNaFila` é `falha is TimeoutCancellationException`.
-- [ ] **Step 4:** Testes (inclusive `ChatRegrasTest` e `ChatRepositoryTest`) → PASS
+- [ ] **Step 2:** Rodar → FAIL (não compila: `classificarFalha` ainda está em `ui.chat`)
+- [ ] **Step 3:**
+  - Mover `resultadoComTimeout`/`TIMEOUT_GRAVAR_MS` para `ResultadoComTimeout.kt` e `FalhaEnvio`/`classificarFalha` para `ui/comum/FalhaEnvio.kt`. Ajustar os imports do `ChatViewModel` e apagar os 2 testes movidos do `ChatRegrasTest`.
+  - Fazer `registrar` usar `resultadoComTimeout(10_000) { col.add(...).await() }.map { }` (isso também tira o `runCatching` do `registrar`, que é parte do PD-06: anotar para o texto do PR).
+  - No `gravar`, falha com `classificarFalha(e) == FalhaEnvio.NA_FILA` vira `copy(salvando = false, mensagem = AVISO_DOCUMENTO_NA_FILA)` (com `Log.e` sem dado do usuário), e qualquer outra falha continua como `erro = mensagemDeErro(e)`.
+- [ ] **Step 4:** Testes (inclusive `ChatRegrasTest` e `ChatRepositoryTest`) → PASS. `grep -rn "fun classificarFalha\|ehNaFila" app/src/main` mostra só `ui/comum/FalhaEnvio.kt`.
 - [ ] **Step 5:** Commit `fix(documentos): sem internet o documento fica na fila e nao pede para repetir (PD-01)`
 
 ### Task 4: `Carga` compartilhada e "Tentar de novo" do médico na Agenda (PA-05)
@@ -164,7 +174,8 @@ internal sealed interface PerfilAgenda {
     data class Erro(val mensagem: String) : PerfilAgenda
 }
 internal fun avaliarPerfilPaciente(uid: String?, usuario: Result<Usuario>?): PerfilAgenda   // usuario == null quando uid é nulo
-fun AgendaViewModel.tentarDeNovoPerfil()
+// método da AgendaViewModel (não extensão): mexe no retryPerfil, que é privado
+fun tentarDeNovoPerfil()
 ```
 - [ ] **Step 1: Teste**
 ```kotlin
@@ -177,14 +188,16 @@ fun AgendaViewModel.tentarDeNovoPerfil()
     avaliarPerfilPaciente("p1", Result.success(Usuario(uid = "p1", perfil = "paciente", medicoId = "m1"))))
 ```
 - [ ] **Step 2:** Rodar → FAIL
-- [ ] **Step 3 (PA-01):**
+- [ ] **Step 3 (PA-01, todo o lado do paciente: `uid` logado + `medicoId` do perfil):**
   - Criar `perfilPacienteFlow`: `retryPerfil.flatMapLatest { flow { emit(avaliarPerfilPaciente(uid, uid?.let { auth.buscarUsuario(it) })) } }`, com `Log.e` na falha.
-  - `horariosFlow` e `proximaConsultaFlow` passam a depender dele: a lista só é ouvida com `Pronto`.
-  - `uiStatePaciente`: `Erro` do perfil → `AgendaPacienteUiState.Erro`; enquanto o perfil não chegou → `Carregando`.
+  - `horariosFlow` (com o `medicoId` do `Pronto`, no lugar de `MEDICO_TESTE_ID`) e `proximaConsultaFlow` (com o `pacienteId` do `Pronto`) passam a depender dele: a lista só é ouvida com `Pronto`.
+  - `uiStatePaciente`: `Erro` do perfil → `AgendaPacienteUiState.Erro` (emitido como valor, não pelo `.catch` final, para o retry funcionar); enquanto o perfil não chegou → `Carregando`.
   - `confirmarReserva` usa `pacienteId` e `medicoId` do `Pronto`.
+  - `tentarDeNovoPerfil()` incrementa `retryPerfil`. `AgendaPacienteScreen.kt:63` passa a chamar `viewModel::tentarDeNovoPerfil`.
+  - Apagar `PACIENTE_ID`.
   - A Factory passa `app.container.authRepository`.
-  - Rodar os testes e o build. Commit `fix(agenda): paciente reserva e ve a consulta com o proprio uid (PA-01)`.
-- [ ] **Step 4 (PA-02):** No médico, `consultasHojeFlow` e `pendentesFlow` passam a usar `auth.usuarioLogadoUid.orEmpty()`. Com o uid nulo, `uiStateMedico` vira `Erro(ERRO_SESSAO_EXPIRADA)`. Conferir que não sobra nenhum `MEDICO_TESTE_ID` em `ui/agenda`. Testes e build → PASS. Commit `fix(agenda): medico ve a propria agenda e paciente usa o medico do perfil (PA-02)`.
+  - Rodar os testes e o build. Commit `fix(agenda): paciente usa o proprio uid e o medico do perfil (PA-01)`.
+- [ ] **Step 4 (PA-02, lado do médico):** No médico, `consultasHojeFlow` e `pendentesFlow` passam a usar `auth.usuarioLogadoUid.orEmpty()`. Com o uid nulo, `uiStateMedico` vira `Erro(ERRO_SESSAO_EXPIRADA)`. Apagar o import de `MEDICO_TESTE_ID` e conferir que não sobra nenhum `MEDICO_TESTE_ID` em `ui/agenda`. Testes e build → PASS. Commit `fix(agenda): medico ve a propria agenda (PA-02)`.
 
 ### Task 6: Agenda sem textos provisórios (PA-04)
 
@@ -233,7 +246,10 @@ fun AgendaViewModel.tentarDeNovoPerfil()
     listOf(setOf("p1"), setOf("p2"), null).map { statusDoResumo("p1", it) })
 ```
 - [ ] **Step 2:** Rodar → FAIL
-- [ ] **Step 3:** `pendentesFlow` passa a usar `.comoCarga("ouvirPendentes")`. `Pronto` → o conjunto; `Erro` → `null` + `aviso = mensagem`; `Carregando` → `null`, sem aviso. A tela mostra `"–"` no selo quando o valor é `null`, e o `aviso` aparece acima da lista com `AvisoErro` de `ui/comum`.
+- [ ] **Step 3:**
+  - `pendentesFlow` passa a ser `retryMedico.flatMapLatest { documentoRepo.ouvirPendentes(uid).map { ... }.comoCarga("ouvirPendentes") }`. **Ele precisa ficar sob o `retryMedico`**: o `comoCarga` termina o fluxo da fila quando ela falha, e sem o retry o médico ficaria com "–" para sempre.
+  - `Pronto` → o conjunto; `Erro` → `null` + `aviso = mensagem`; `Carregando` → `null`, sem aviso.
+  - A tela mostra `"–"` no selo quando o valor é `null`. O `aviso` aparece acima da lista com `AvisoErro` de `ui/comum` (sem `onSumir`, fixo) e, logo abaixo, `TextButton("Tentar de novo")` chamando `viewModel::recarregarMedico` (o mesmo molde do Início hoje).
 - [ ] **Step 4:** Testes e build → PASS
 - [ ] **Step 5:** Commit `fix(agenda): status do resumo indisponivel quando a fila falha (PA-07)`
 
@@ -243,6 +259,7 @@ fun AgendaViewModel.tentarDeNovoPerfil()
 - Modify (reescrever): `ui/home/HomeViewModel.kt`
 - Modify: `ui/home/HomePacienteScreen.kt`, `ui/home/HomeMedicoScreen.kt`
 - Create: `app/src/main/java/com/goianinho/medicina/ui/home/HomeRegras.kt`
+- Create: `app/src/main/java/com/goianinho/medicina/ui/comum/Ticker.kt` (mover `tickerDeUmMinuto()` do `AgendaViewModel`, que passa a importar daqui; a cópia privada do `AgendaRepository` sai na Task 10)
 - Test: `app/src/test/java/com/goianinho/medicina/ui/home/HomeRegrasTest.kt`
 
 **Interfaces:**
@@ -262,7 +279,19 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
 @Test fun aviso_semErro() = assertNull(avisoDasListas(Carga.Pronto(1), Carga.Carregando))
 @Test fun carregando() = assertTrue(algumaCarregando(Carga.Pronto(1), Carga.Carregando))
 @Test fun data() = assertEquals("Quinta, 23/10", dataDeHoje(LocalDate.of(2025, 10, 23)))
-@Test fun consultaDoDia_ignoraCancelada() { /* uma "cancelada" daqui a 10 min e uma "marcada" daqui a 2 h → devolve a marcada, rótulo "PRÓXIMA" */ }
+private val agora = Date(1_800_000_000_000)
+private fun emMinutos(min: Long) = Timestamp(Date(agora.time + min * 60_000))
+
+@Test fun consultaDoDia_ignoraCancelada() {
+    val cancelada = Consulta(id = "c", status = "cancelada", dataHora = emMinutos(10))
+    val agendada = Consulta(id = "a", dataHora = emMinutos(120))
+    assertEquals("a" to "PRÓXIMA", consultaDoDia(listOf(cancelada, agendada), agora).let { it.first?.id to it.second })
+}
+@Test fun consultaDoDia_jaComecou_ehAgora() {
+    val emAndamento = Consulta(id = "x", dataHora = emMinutos(-10))
+    assertEquals("x" to "AGORA", consultaDoDia(listOf(emAndamento), agora).let { it.first?.id to it.second })
+}
+@Test fun consultaDoDia_vazia() = assertEquals(null to "PRÓXIMA", consultaDoDia(emptyList(), agora))
 ```
 - [ ] **Step 2:** Rodar → FAIL
 - [ ] **Step 3 (PH-01, ViewModel):**
@@ -281,12 +310,12 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
   - Regras comuns aos dois perfis:
     - enquanto `algumaCarregando` → `Carregando`;
     - lista em `Erro` → vazia + `aviso = avisoDasListas(...)`;
-    - `ticker` = 1 min, e `chaveDoDia` = data do ticker com `distinctUntilChanged`.
+    - `ticker` = `tickerDeUmMinuto()` de `ui/comum/Ticker.kt`, e `chaveDoDia` = data do ticker com `distinctUntilChanged`.
   - Apagar `ListenerRegistration`, `onCleared`, `fontesQueChegaram`, `mostrarErro`, `relogio` e `pararTudo`. `sair()` chama `auth.sair()`.
 - [ ] **Step 4 (PH-01, telas):** Cada tela faz `when (val s = state)`:
   - `Carregando` → o loader de hoje;
   - `Erro` → `TelaErro(s.mensagem, onTentarDeNovo = viewModel::recarregar)` no lugar do painel (PH-03), com o botão Sair ainda acessível;
-  - o tipo do próprio perfil → o painel de hoje lendo de `s`, com `aviso` no lugar de `bloqueio`;
+  - o tipo do próprio perfil → o painel de hoje lendo de `s`, com `aviso` no lugar de `bloqueio`. **O `TextButton("Tentar de novo")` que hoje acompanha o `bloqueio` continua ao lado do `aviso`** e chama `viewModel::recarregar`: a lista que falhou terminou o fluxo dela, e sem o botão não há como recuperar (volta do H-03);
   - o tipo do outro perfil → `Carregando`.
 
   O visual do painel não muda. Testes e build → PASS. Commit `fix(home): Inicio com combine de Flow e UiState selado (PH-01)`.
@@ -304,12 +333,12 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
 
 ### Task 11: Repositórios — `db` obrigatório e cancelamento preservado (PA-06, PD-02, PA-08, PD-06)
 
-**Files:** Modify: `data/repository/AgendaRepository.kt`, `data/repository/DocumentoRepository.kt` · Test: `app/src/test/java/com/goianinho/medicina/data/ChatRepositoryTest.kt` (já cobre o `resultadoComTimeout`; confirmar que existe um teste de cancelamento relançado e, se não existir, adicionar `cancelamento_eRelancado`)
+**Files:** Modify: `data/repository/AgendaRepository.kt`, `data/repository/DocumentoRepository.kt` · Test: `app/src/test/java/com/goianinho/medicina/data/ChatRepositoryTest.kt` (já cobre o `resultadoComTimeout`, inclusive o cancelamento relançado em `cancelamentoDeVerdade_eRelancado`; não precisa de teste novo)
 
 - [ ] **Step 1 (PA-06):** `class AgendaRepository(private val db: FirebaseFirestore)`, sem o comentário do valor padrão. Build. Commit `fix(agenda): AgendaRepository sem getInstance padrao (PA-06)`.
 - [ ] **Step 2 (PD-02):** O mesmo no `DocumentoRepository`. Commit `fix(documentos): DocumentoRepository sem getInstance padrao (PD-02)`.
 - [ ] **Step 3 (PA-08):** `reservar` = `resultadoComTimeout(10_000) { ...transação... }`. A `HorarioOcupadoException` continua saindo como `Result.failure`. Testes e build. Commit `fix(agenda): reservar nao engole o cancelamento (PA-08)`.
-- [ ] **Step 4 (PD-06):** `decidir` = `resultadoComTimeout(10_000) { ... }.map { }`. Commit `fix(documentos): decidir nao engole o cancelamento (PD-06)`.
+- [ ] **Step 4 (PD-06):** `decidir` = `resultadoComTimeout(10_000) { ... }.map { }`. O `registrar` já foi trocado na Task 3 (registrar isso no texto do PR). Commit `fix(documentos): decidir nao engole o cancelamento (PD-06)`.
 
 ### Task 12: Documentos e Revisão — retry do fluxo inteiro e "Dr." (PD-03, PD-04)
 
@@ -339,7 +368,11 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
 
 - [ ] **Step 1 (PC-01):** Trocar todos os `nomeDoMedicoChat` por `nomeDoMedico` e apagar o helper e os testes dele. `grep -rn "nomeDoMedicoChat\|import com.goianinho.medicina.ui.chat" app/src/main/java/com/goianinho/medicina/data` vazio. Testes e build. Marcar também o **PG-01**. Commit `fix(chat): usa a regra unica nomeDoMedico de ui/comum (PC-01)`.
 - [ ] **Step 2 (PC-05):** A boas-vindas do paciente termina em "…levar tudo pronto para a consulta". Commit `fix(chat): boas-vindas sem pronome do medico (PC-05)`.
-- [ ] **Step 3 (PC-03):** No `ui/chat/doc.md`, corrigir as 3 divergências listadas no PC-03, e também a linha 335 (`nomeDoMedicoChat` → `nomeDoMedico`). Commit `docs(chat): doc.md alinhado ao codigo (PC-03)`.
+- [ ] **Step 3 (PC-03):**
+  - No `ui/chat/doc.md`, corrigir as 3 divergências listadas no PC-03, a linha 335 (`nomeDoMedicoChat` → `nomeDoMedico`) e as referências a `classificarFalha` (agora em `ui/comum`, Task 3).
+  - O parágrafo "Estado da base (decisão B)" (linha 123) é o mesmo nos **5** `doc.md` (`agenda`, `chat`, `documentos`, `home`, `login`) e ainda diz que o `AppContainer` cria `MensagemRepository()`, `DocumentoRepository()` e `AgendaRepository()` sem argumentos. Corrigir nos cinco: hoje todos recebem `db` e são criados pelo `AppContainer`.
+  - `grep -rn "MensagemRepository\|nomeDoMedicoChat" app/src/main/java/com/goianinho/medicina/ui/*/doc.md` vazio.
+  - Commit `docs(chat): doc.md alinhado ao codigo (PC-03)`.
 - [ ] **Step 4 (PC-04):** Nos 5 `doc.md`, o grep do teste rápido passa a ser `grep -rn "Firebase\.\|FirebaseFirestore.getInstance\|FirebaseAuth.getInstance"`. Commit `docs: grep do teste rapido nao pega Calendar.getInstance (PC-04)`.
 
 ## Fase 4 — Testes das regras puras
@@ -349,7 +382,8 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
 **Files:**
 - Modify: `ui/agenda/AgendaRegras.kt` (mover para cá, como `internal`, `horarioUiValido`, `horarioAindaValeAPena`, `proximosDias`, `intervaloDoDia` e `rotuloDeConsultas`. Para testar o "hoje", adicionar o parâmetro `agora: Date = Date()` a `horarioAindaValeAPena` e `proximosDias`)
 - Create: `ui/login/LoginRegras.kt` com `internal fun erroSenha(senha: String): String?` (`"A senha precisa ter pelo menos 6 caracteres."` se `length < 6`) e `internal fun erroNome(nome: String): String?` (`"Digite seu nome."` se estiver em branco). `LoginViewModel` e `CadastroViewModel` passam a usar as duas.
-- Test: `AgendaRegrasTest.kt`, `app/src/test/.../ui/login/LoginRegrasTest.kt` e `HomeRegrasTest.kt` (já criado na Task 9)
+- Create: `ui/documentos/DocumentosRegras.kt` com `internal fun escalaDaFoto(largura: Int, altura: Int): Float` (`minOf(1f, 1280f / maxOf(largura, altura))`) e `internal fun cabeNoLimite(tamanhoEmBytes: Int): Boolean` (`<= 700_000`), com as constantes `LADO_MAX` e `LIMITE_BYTES` vindas de `Foto.kt`. O `fotoParaBase64` passa a chamar as duas; o comportamento não muda.
+- Test: `AgendaRegrasTest.kt`, `app/src/test/.../ui/login/LoginRegrasTest.kt`, `app/src/test/.../ui/documentos/DocumentosRegrasTest.kt` e `HomeRegrasTest.kt` (já criado na Task 9)
 
 - [ ] **Step 1:** Testes:
   - **Agenda:**
@@ -362,8 +396,12 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
   - **Login:**
     - `erroSenha("12345")` dá a mensagem, e `erroSenha("123456")` dá `null`;
     - `erroNome("  ")` dá a mensagem, e `erroNome("Ana")` dá `null`.
+  - **Documentos:**
+    - `escalaDaFoto(2560, 1440) == 0.5f`, `escalaDaFoto(1440, 2560) == 0.5f` (o lado maior é que manda);
+    - `escalaDaFoto(800, 600) == 1f` (foto pequena não é ampliada);
+    - `cabeNoLimite(700_000)` é `true`, e `cabeNoLimite(700_001)` é `false`.
 - [ ] **Step 2:** Rodar → FAIL. Mover e extrair. Rodar → PASS. Build.
-- [ ] **Step 3:** Commits separados, todos com `(PG-02)`: `test(agenda): regras puras da Agenda`, `test(login): regras de nome e senha`. O `fotoParaBase64` (que depende de `Bitmap`) e o e-mail (que depende de `Patterns`) ficam fora, e o motivo vai no PR. Marcar o PG-02.
+- [ ] **Step 3:** Commits separados, todos com `(PG-02)`: `test(agenda): regras puras da Agenda`, `test(login): regras de nome e senha`, `test(documentos): regras de tamanho da foto`. Ficam fora só a compressão JPEG e o Base64 do `fotoParaBase64` (dependem do Android) e o e-mail (depende de `Patterns`); o motivo vai no PR. Marcar o PG-02.
 
 ## Fase 5 — Fechamento
 
@@ -376,6 +414,7 @@ internal fun consultaDoDia(consultas: List<Consulta>, agora: Date): Pair<Consult
   - a tabela ID → commit (`git log --oneline feature/chat-ia..HEAD`);
   - as notas PA-09, PH-04, PC-06 e PC-07;
   - o PL-02 parcial;
-  - o PG-02 sem `fotoParaBase64` e sem a validação de e-mail;
+  - o `registrar` do PD-06 que entrou no commit do PD-01;
+  - o PG-02 sem a compressão/Base64 do `fotoParaBase64` e sem a validação de e-mail;
   - o PD-05 para depois;
   - o checklist do celular do spec §6, inclusive o pré-requisito do `MEDICO_TESTE_ID`.
