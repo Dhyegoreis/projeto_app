@@ -7,11 +7,23 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.goianinho.medicina.GoianinhoApp
+import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Documento
+import com.goianinho.medicina.data.repository.AgendaRepository
 import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.mensagemDeErro
+import com.goianinho.medicina.ui.agenda.intervaloDoDia
+import com.goianinho.medicina.ui.comum.tickerDeUmMinuto
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +35,8 @@ import kotlinx.coroutines.launch
 
 data class RevisaoUiState(
     val documentos: List<Documento> = emptyList(),
+    val abas: List<AbaRevisao> = emptyList(),            // uma por paciente com resumo pendente (§4.8)
+    val abaSelecionada: String? = null,                  // pacienteId da aba aberta
     val historico: List<Documento> = emptyList(),        // já revisados (confirmado, corrigido, arquivado)
     val historicoFalhou: Boolean = false,                // a lista de pendentes continua funcionando
     val nomesPacientes: Map<String, String> = emptyMap(),
@@ -37,7 +51,8 @@ data class RevisaoUiState(
 
 class RevisaoViewModel(
     private val repository: DocumentoRepository,
-    private val auth: AuthRepository
+    private val auth: AuthRepository,
+    private val agenda: AgendaRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RevisaoUiState())
@@ -52,8 +67,46 @@ class RevisaoViewModel(
 
     private var jobLista: Job? = null
 
+    // Consultas de hoje: só enfeitam a aba com a hora. Se o fluxo falhar, as abas ficam só com o nome.
+    private val consultasHoje = MutableStateFlow<List<Consulta>>(emptyList())
+
     init {
         iniciar()
+        montarAbas()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun montarAbas() {
+        val uid = medicoId ?: return
+        val formatoDia = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        viewModelScope.launch {
+            tickerDeUmMinuto()
+                .map { formatoDia.format(Date()) }
+                .distinctUntilChanged()
+                .flatMapLatest { dia ->
+                    val (inicio, fim) = intervaloDoDia(dia)
+                    agenda.ouvirConsultasDoDia(uid, inicio, fim)
+                        .catch { e ->
+                            Log.e("Goianinho", "Revisão: ouvirConsultasDoDia falhou", e)
+                            emit(emptyList())
+                        }
+                }
+                .collect { consultasHoje.value = it }
+        }
+        viewModelScope.launch {
+            combine(
+                _uiState.map { it.documentos to it.nomesPacientes }.distinctUntilChanged(),
+                consultasHoje,
+                tickerDeUmMinuto()
+            ) { (documentos, nomes), consultas, _ -> abasDaRevisao(documentos, nomes, consultas, Date()) }
+                .collect { abas ->
+                    _uiState.update { it.copy(abas = abas, abaSelecionada = abaValida(it.abaSelecionada, abas)) }
+                }
+        }
+    }
+
+    fun selecionarAba(pacienteId: String) {
+        _uiState.update { it.copy(abaSelecionada = abaValida(pacienteId, it.abas)) }
     }
 
     // Fluxo inteiro: sessão -> perfil -> checagem de médico -> lista. O "tentar de novo" repete tudo.
@@ -193,7 +246,8 @@ class RevisaoViewModel(
                 val app = this[APPLICATION_KEY] as GoianinhoApp
                 RevisaoViewModel(
                     app.container.documentoRepository,
-                    app.container.authRepository
+                    app.container.authRepository,
+                    app.container.agendaRepository
                 )
             }
         }

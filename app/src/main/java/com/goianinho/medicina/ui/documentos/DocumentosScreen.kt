@@ -227,18 +227,6 @@ internal fun DocumentosConteudo(
     }
 }
 
-@Composable
-internal fun EtiquetaStatus(texto: String, fundo: Color, corTexto: Color) {
-    Text(
-        text = texto,
-        color = corTexto,
-        style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier
-            .background(fundo, RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    )
-}
-
 /** Linha compacta de um documento anterior; tocar abre o card no lugar (e tocar no card fecha). */
 @Composable
 private fun DocumentoAnterior(documento: Documento, nomeMedico: String, onAbrirChat: () -> Unit) {

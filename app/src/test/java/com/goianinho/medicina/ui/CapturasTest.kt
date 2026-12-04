@@ -12,6 +12,10 @@ import com.goianinho.medicina.ui.documentos.DocumentosConfirmadoPreview
 import com.goianinho.medicina.ui.documentos.DocumentosCorrigidoPreview
 import com.goianinho.medicina.ui.documentos.DocumentosFonte13Preview
 import com.goianinho.medicina.ui.documentos.DocumentosVazioPreview
+import com.goianinho.medicina.ui.documentos.RevisaoFonte13Preview
+import com.goianinho.medicina.ui.documentos.RevisaoNomeLongoPreview
+import com.goianinho.medicina.ui.documentos.RevisaoPreview
+import com.goianinho.medicina.ui.documentos.RevisaoVazioPreview
 import com.goianinho.medicina.ui.home.BarraInferiorPreview
 import com.goianinho.medicina.ui.home.HomeMedicoFonte13Preview
 import com.goianinho.medicina.ui.home.HomeMedicoNomeLongoPreview
@@ -105,4 +109,17 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun documentosFonte13() = captureRoboImage("build/outputs/roborazzi/04e-documentos-fonte1.3.png") { DocumentosFonte13Preview() }
+
+    @Test
+    fun revisao() = captureRoboImage("build/outputs/roborazzi/08-revisao.png") { RevisaoPreview() }
+
+    @Test
+    fun revisaoVazio() = captureRoboImage("build/outputs/roborazzi/08b-revisao-vazio.png") { RevisaoVazioPreview() }
+
+    @Test
+    fun revisaoNomeLongo() = captureRoboImage("build/outputs/roborazzi/08c-revisao-nome-longo.png") { RevisaoNomeLongoPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun revisaoFonte13() = captureRoboImage("build/outputs/roborazzi/08d-revisao-fonte1.3.png") { RevisaoFonte13Preview() }
 }

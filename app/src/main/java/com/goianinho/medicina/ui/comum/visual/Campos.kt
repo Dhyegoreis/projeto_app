@@ -48,7 +48,8 @@ private fun CampoBase(
     temErro: Boolean,
     alinhamento: Alignment,
     enabled: Boolean = true,
-    acoes: KeyboardActions = KeyboardActions.Default
+    acoes: KeyboardActions = KeyboardActions.Default,
+    modifier: Modifier = Modifier
 ) {
     var comFoco by remember { mutableStateOf(false) }
     val corBorda = when {
@@ -66,7 +67,7 @@ private fun CampoBase(
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = AzulNoite),
         cursorBrush = SolidColor(VerdePrincipal),
-        modifier = Modifier.fillMaxWidth().onFocusChanged { comFoco = it.isFocused },
+        modifier = modifier.fillMaxWidth().onFocusChanged { comFoco = it.isFocused },
         decorationBox = { campo ->
             Box(
                 modifier = Modifier
@@ -120,7 +121,7 @@ fun CampoComRotulo(
 
 /** Caixa de texto de várias linhas (observação da Revisão), mesmo estilo do campo. */
 @Composable
-fun CaixaDeTexto(valor: String, onValor: (String) -> Unit, placeholder: String, minAltura: Dp = 72.dp) {
+fun CaixaDeTexto(valor: String, onValor: (String) -> Unit, placeholder: String, minAltura: Dp = 72.dp, modifier: Modifier = Modifier) {
     CampoBase(
         valor, onValor, placeholder,
         minAltura = minAltura,
@@ -128,6 +129,7 @@ fun CaixaDeTexto(valor: String, onValor: (String) -> Unit, placeholder: String, 
         transformacao = VisualTransformation.None,
         teclado = KeyboardOptions.Default,
         temErro = false,
-        alinhamento = Alignment.TopStart
+        alinhamento = Alignment.TopStart,
+        modifier = modifier
     )
 }
