@@ -2,37 +2,36 @@ package com.goianinho.medicina.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goianinho.medicina.ui.comum.visual.BotaoPrimario
+import com.goianinho.medicina.ui.comum.visual.CampoComRotulo
+import com.goianinho.medicina.ui.theme.AlertaTexto
+import com.goianinho.medicina.ui.theme.CinzaTexto
+import com.goianinho.medicina.ui.theme.FundoApp
+import com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme
 
 @Composable
 fun CadastroScreen(
@@ -46,86 +45,99 @@ fun CadastroScreen(
         if (state.contaCriada) onContaCriada()
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+    CadastroConteudo(
+        state = state,
+        onPerfil = viewModel::onPerfilChange,
+        onNome = viewModel::onNomeChange,
+        onEmail = viewModel::onEmailChange,
+        onSenha = viewModel::onSenhaChange,
+        onCriarConta = viewModel::criarConta,
+        onVoltar = onVoltar
+    )
+}
+
+/** Conteúdo do Cadastro sem ViewModel (usado também pelo @Preview e pelas capturas). */
+@Composable
+internal fun CadastroConteudo(
+    state: CadastroUiState,
+    onPerfil: (String) -> Unit,
+    onNome: (String) -> Unit,
+    onEmail: (String) -> Unit,
+    onSenha: (String) -> Unit,
+    onCriarConta: () -> Unit,
+    onVoltar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(FundoApp),
         contentAlignment = Alignment.TopCenter
     ) {
+        val altura = maxHeight
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)                          // L-09
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "Criar conta",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                "Eu sou",
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SeletorPerfil(state.perfil, viewModel::onPerfilChange, enabled = !state.carregando)
-
-            OutlinedTextField(
-                value = state.nome, onValueChange = viewModel::onNomeChange,
-                label = { Text("Nome") }, singleLine = true,
-                isError = state.erroNome != null,
-                supportingText = { state.erroNome?.let { Text(it) } },
-                enabled = !state.carregando,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = state.email, onValueChange = viewModel::onEmailChange,
-                label = { Text("E-mail") }, singleLine = true,
-                isError = state.erroEmail != null,
-                supportingText = { state.erroEmail?.let { Text(it) } },
-                enabled = !state.carregando,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = state.senha, onValueChange = viewModel::onSenhaChange,
-                label = { Text("Senha (mínimo 6 caracteres)") }, singleLine = true,
-                isError = state.erroSenha != null,
-                supportingText = { state.erroSenha?.let { Text(it) } },
-                enabled = !state.carregando,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            state.erroGeral?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-            Button(
-                onClick = viewModel::criarConta,
-                enabled = !state.carregando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = RoundedCornerShape(20.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = altura)
+                    .padding(start = 28.dp, end = 28.dp, top = 56.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {
-                if (state.carregando) {
-                    CircularProgressIndicator(Modifier.size(24.dp), color = Color.White)
-                } else {
-                    Text("Criar conta", fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LogoGoianinho()
+                    TituloEsubtitulo("Crie sua conta", "Leva menos de um minuto.")
                 }
-            }
 
-            TextButton(
-                onClick = onVoltar,
-                enabled = !state.carregando,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) { Text("Voltar") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Eu sou", style = MaterialTheme.typography.labelMedium, color = CinzaTexto)
+                    SeletorPerfil(state.perfil, onPerfil, enabled = !state.carregando)
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    CampoComRotulo(
+                        rotulo = "Nome", valor = state.nome, onValor = onNome,
+                        placeholder = "Seu nome", erro = state.erroNome, enabled = !state.carregando
+                    )
+                    CampoComRotulo(
+                        rotulo = "E-mail", valor = state.email, onValor = onEmail,
+                        placeholder = "voce@email.com", erro = state.erroEmail, enabled = !state.carregando,
+                        teclado = KeyboardOptions(keyboardType = KeyboardType.Email)
+                    )
+                    CampoComRotulo(
+                        rotulo = "Senha (mínimo 6 caracteres)", valor = state.senha, onValor = onSenha,
+                        placeholder = "••••••••", senha = true, erro = state.erroSenha, enabled = !state.carregando,
+                        teclado = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.erroGeral?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AlertaTexto) }
+                    BotaoPrimario(
+                        texto = if (state.carregando) "Criando…" else "Criar conta",
+                        onClick = onCriarConta,
+                        enabled = !state.carregando,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Spacer(Modifier.weight(1f))
+                RodapeLink("Já tem conta? ", "Entrar", !state.carregando, onVoltar)
+            }
         }
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+internal fun CadastroPreview() {
+    GoianinhoMedicinaTheme {
+        CadastroConteudo(
+            state = CadastroUiState(),
+            onPerfil = {}, onNome = {}, onEmail = {}, onSenha = {}, onCriarConta = {}, onVoltar = {}
+        )
     }
 }

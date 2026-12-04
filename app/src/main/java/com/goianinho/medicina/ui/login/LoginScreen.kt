@@ -1,15 +1,17 @@
 package com.goianinho.medicina.ui.login
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -20,11 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,17 +37,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goianinho.medicina.R
 import com.goianinho.medicina.ui.comum.AVISO_GOOGLE
 import com.goianinho.medicina.ui.comum.TelaErro
+import com.goianinho.medicina.ui.comum.visual.BotaoContorno
+import com.goianinho.medicina.ui.comum.visual.BotaoPrimario
+import com.goianinho.medicina.ui.comum.visual.CampoComRotulo
+import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
+import com.goianinho.medicina.ui.theme.AlertaTexto
+import com.goianinho.medicina.ui.theme.AzulNoite
+import com.goianinho.medicina.ui.theme.Branco
+import com.goianinho.medicina.ui.theme.CinzaTexto
+import com.goianinho.medicina.ui.theme.FundoApp
+import com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme
+import com.goianinho.medicina.ui.theme.VerdeHalo
+import com.goianinho.medicina.ui.theme.VerdePrincipal
 import kotlinx.coroutines.launch
 
 @Composable
@@ -71,8 +90,8 @@ fun LoginScreen(
     }
 
     if (state.verificandoSessao) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        Box(Modifier.fillMaxSize().background(FundoApp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = VerdePrincipal)
         }
         return
     }
@@ -80,170 +99,233 @@ fun LoginScreen(
     // L-04: erro ao reabrir o app (sem internet etc.)
     state.erroSessao?.let { mensagem ->
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            Modifier.fillMaxSize().background(FundoApp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             TelaErro(mensagem = mensagem, onTentarDeNovo = viewModel::tentarDeNovo)
             TextButton(onClick = viewModel::continuarSemSessao) {
-                Text("Entrar com outra conta")
+                Text("Entrar com outra conta", style = MaterialTheme.typography.labelLarge, color = VerdePrincipal)
             }
         }
         return
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(padding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            val paisagem = maxWidth > maxHeight && maxWidth >= 560.dp
-            val aoGoogle: () -> Unit = { scope.launch { snackbar.showSnackbar(AVISO_GOOGLE) } }
-            if (paisagem) {
-                Row(
-                    modifier = Modifier.widthIn(max = 900.dp).fillMaxSize().imePadding(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Scaffold(
+        containerColor = FundoApp,
+        snackbarHost = { SnackbarHost(snackbar) { SnackbarGoianinho(it) } }
+    ) { padding ->
+        LoginConteudo(
+            state = state,
+            onPerfil = viewModel::onPerfilChange,
+            onEmail = viewModel::onEmailChange,
+            onSenha = viewModel::onSenhaChange,
+            onEntrar = viewModel::entrar,
+            onEsqueciSenha = viewModel::esqueciSenha,
+            onGoogle = { scope.launch { snackbar.showSnackbar(AVISO_GOOGLE) } },
+            onCriarConta = onCriarConta,
+            modifier = Modifier.padding(padding)
+        )
+    }
+}
+
+/** Conteúdo do Login sem ViewModel (usado também pelo @Preview e pelas capturas). */
+@Composable
+internal fun LoginConteudo(
+    state: LoginUiState,
+    onPerfil: (String) -> Unit,
+    onEmail: (String) -> Unit,
+    onSenha: (String) -> Unit,
+    onEntrar: () -> Unit,
+    onEsqueciSenha: () -> Unit,
+    onGoogle: () -> Unit,
+    onCriarConta: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(FundoApp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val altura = maxHeight
+        val paisagem = maxWidth > maxHeight && maxWidth >= 560.dp
+        if (paisagem) {
+            Row(
+                modifier = Modifier.widthIn(max = 900.dp).fillMaxSize().imePadding(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight().padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-                    ) {
-                        CabecalhoLogin(MaterialTheme.typography.titleLarge)
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FormularioLogin(state, viewModel, onCriarConta, aoGoogle)
-                    }
+                    CabecalhoLogin()
                 }
-            } else {
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)                 // L-09
-                        .fillMaxSize()
-                        .imePadding()
+                        .weight(1f)
+                        .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(28.dp),
+                    verticalArrangement = Arrangement.spacedBy(28.dp)
                 ) {
-                    CabecalhoLogin(MaterialTheme.typography.headlineMedium)
-                    FormularioLogin(state, viewModel, onCriarConta, aoGoogle)
+                    FormularioLogin(state, onPerfil, onEmail, onSenha, onEntrar, onEsqueciSenha, onGoogle)
+                    RodapeLink("Ainda não tem conta? ", "Criar conta", !state.carregando, onCriarConta)
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)                 // L-09
+                    .fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // heightIn(min) deixa o weight(1f) empurrar o rodapé para o fim da tela
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = altura)
+                        .padding(start = 28.dp, end = 28.dp, top = 56.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(28.dp)
+                ) {
+                    CabecalhoLogin()
+                    FormularioLogin(state, onPerfil, onEmail, onSenha, onEntrar, onEsqueciSenha, onGoogle)
+                    Spacer(Modifier.weight(1f))
+                    RodapeLink("Ainda não tem conta? ", "Criar conta", !state.carregando, onCriarConta)
                 }
             }
         }
     }
 }
 
+/** Logo do protótipo: 56 dp, raio 18, anel externo de 6 dp [VerdeHalo], ícone 28 dp. */
 @Composable
-private fun CabecalhoLogin(estiloTitulo: TextStyle) {
+internal fun LogoGoianinho() {
     Box(
         Modifier
-            .size(64.dp)
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)),
+            .size(56.dp)
+            .drawBehind {                                    // anel de 6 dp por fora (box-shadow do protótipo)
+                val anel = 6.dp.toPx()
+                drawRoundRect(
+                    VerdeHalo,
+                    topLeft = Offset(-anel, -anel),
+                    size = Size(size.width + 2 * anel, size.height + 2 * anel),
+                    cornerRadius = CornerRadius(18.dp.toPx() + anel)
+                )
+            }
+            .background(VerdePrincipal, RoundedCornerShape(18.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Text("✦", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        Icon(painterResource(R.drawable.ic_goianinho), contentDescription = null, tint = Branco, modifier = Modifier.size(28.dp))
     }
-    Text(
-        "Seu cuidado, organizado por quem conversa com você.",
-        style = estiloTitulo,
-        fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.onBackground
-    )
-    Text(
-        "Entre para falar com seu assistente e seu médico.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }
 
 @Composable
-private fun ColumnScope.FormularioLogin(
+internal fun TituloEsubtitulo(titulo: String, subtitulo: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(titulo, style = MaterialTheme.typography.displaySmall, color = AzulNoite)
+        Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = CinzaTexto)
+    }
+}
+
+@Composable
+private fun CabecalhoLogin() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LogoGoianinho()
+        TituloEsubtitulo(
+            "Seu cuidado, organizado por quem conversa com você.",
+            "Entre para falar com seu assistente e seu médico."
+        )
+    }
+}
+
+@Composable
+private fun FormularioLogin(
     state: LoginUiState,
-    viewModel: LoginViewModel,
-    onCriarConta: () -> Unit,
+    onPerfil: (String) -> Unit,
+    onEmail: (String) -> Unit,
+    onSenha: (String) -> Unit,
+    onEntrar: () -> Unit,
+    onEsqueciSenha: () -> Unit,
     onGoogle: () -> Unit
 ) {
-    Text(
-        "Entrar como",
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    SeletorPerfil(
-        state.perfilSelecionado,
-        viewModel::onPerfilChange,
-        enabled = !state.carregando
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Entrar como", style = MaterialTheme.typography.labelMedium, color = CinzaTexto)
+            SeletorPerfil(state.perfilSelecionado, onPerfil, enabled = !state.carregando)
+        }
 
-    OutlinedTextField(
-        value = state.email, onValueChange = viewModel::onEmailChange,
-        label = { Text("E-mail") }, singleLine = true,
-        isError = state.erroEmail != null,
-        supportingText = { state.erroEmail?.let { Text(it) } },
-        enabled = !state.carregando,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Email,
-            imeAction = ImeAction.Next
-        ),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth()
-    )
-    OutlinedTextField(
-        value = state.senha, onValueChange = viewModel::onSenhaChange,
-        label = { Text("Senha") }, singleLine = true,
-        isError = state.erroSenha != null,
-        supportingText = { state.erroSenha?.let { Text(it) } },
-        enabled = !state.carregando,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(onDone = { viewModel.entrar() }),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth()
-    )
+        Column {
+            CampoComRotulo(
+                rotulo = "E-mail", valor = state.email, onValor = onEmail,
+                placeholder = "voce@email.com", erro = state.erroEmail,
+                enabled = !state.carregando,
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)
+            )
+            Spacer(Modifier.height(16.dp))
+            CampoComRotulo(
+                rotulo = "Senha", valor = state.senha, onValor = onSenha,
+                placeholder = "••••••••", senha = true, erro = state.erroSenha,
+                enabled = !state.carregando,
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                acoes = KeyboardActions(onDone = { onEntrar() })
+            )
+            Text(
+                "Esqueci minha senha",
+                style = MaterialTheme.typography.labelMedium,
+                color = VerdePrincipal,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = !state.carregando, role = Role.Button, onClick = onEsqueciSenha)
+                    .padding(vertical = 14.dp)
+            )
+        }
 
-    TextButton(
-        onClick = viewModel::esqueciSenha,
-        enabled = !state.carregando,
-        modifier = Modifier.align(Alignment.End)
-    ) { Text("Esqueci minha senha", fontWeight = FontWeight.Bold) }
-
-    state.erroGeral?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    state.mensagem?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-
-    Button(
-        onClick = viewModel::entrar,
-        enabled = !state.carregando,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        if (state.carregando) {
-            CircularProgressIndicator(Modifier.size(24.dp), color = Color.White)
-        } else {
-            Text("Entrar", fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            state.erroGeral?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = AlertaTexto) }
+            state.mensagem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = VerdePrincipal) }
+            BotaoPrimario(
+                texto = if (state.carregando) "Entrando…" else "Entrar",
+                onClick = onEntrar,
+                enabled = !state.carregando,
+                modifier = Modifier.fillMaxWidth()
+            )
+            // L-06 / RNF-01
+            BotaoContorno(
+                texto = "Continuar com Google",
+                onClick = onGoogle,
+                enabled = !state.carregando,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
+}
 
-    // L-06 / RNF-01
-    OutlinedButton(
-        onClick = onGoogle,
-        enabled = !state.carregando,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = RoundedCornerShape(20.dp)
-    ) { Text("Continuar com Google", fontWeight = FontWeight.Bold) }
+/** Rodapé "Pergunta **Ação**" centralizado (14, ação em negrito verde), alvo de toque ≥ 48 dp. */
+@Composable
+internal fun RodapeLink(pergunta: String, acao: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(pergunta, style = MaterialTheme.typography.bodyMedium, color = CinzaTexto, textAlign = TextAlign.Center)
+        Text(acao, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = VerdePrincipal)
+    }
+}
 
-    TextButton(
-        onClick = onCriarConta,
-        enabled = !state.carregando,
-        modifier = Modifier.align(Alignment.CenterHorizontally)
-    ) { Text("Ainda não tem conta? Criar conta") }
+@Preview(widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+internal fun LoginPreview() {
+    GoianinhoMedicinaTheme {
+        LoginConteudo(
+            state = LoginUiState(verificandoSessao = false),
+            onPerfil = {}, onEmail = {}, onSenha = {}, onEntrar = {},
+            onEsqueciSenha = {}, onGoogle = {}, onCriarConta = {}
+        )
+    }
 }

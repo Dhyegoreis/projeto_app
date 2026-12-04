@@ -4,6 +4,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goianinho.medicina.ui.comum.visual.PreviewComponentes
 import com.goianinho.medicina.ui.home.BarraInferiorPreview
+import com.goianinho.medicina.ui.login.CadastroPreview
+import com.goianinho.medicina.ui.login.LoginPreview
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -24,4 +26,14 @@ class CapturasTest {
     fun barra() = captureRoboImage("build/outputs/roborazzi/00-barra.png") {
         BarraInferiorPreview()
     }
+
+    @Test
+    fun login() = captureRoboImage("build/outputs/roborazzi/01-login.png") { LoginPreview() }
+
+    @Test
+    fun cadastro() = captureRoboImage("build/outputs/roborazzi/01b-cadastro.png") { CadastroPreview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun loginFonte13() = captureRoboImage("build/outputs/roborazzi/01c-login-fonte1.3.png") { LoginPreview() }
 }

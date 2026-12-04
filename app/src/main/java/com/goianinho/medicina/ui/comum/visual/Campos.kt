@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +46,9 @@ private fun CampoBase(
     transformacao: VisualTransformation,
     teclado: KeyboardOptions,
     temErro: Boolean,
-    alinhamento: Alignment
+    alinhamento: Alignment,
+    enabled: Boolean = true,
+    acoes: KeyboardActions = KeyboardActions.Default
 ) {
     var comFoco by remember { mutableStateOf(false) }
     val corBorda = when {
@@ -59,6 +62,8 @@ private fun CampoBase(
         singleLine = singleLine,
         visualTransformation = transformacao,
         keyboardOptions = teclado,
+        keyboardActions = acoes,
+        enabled = enabled,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = AzulNoite),
         cursorBrush = SolidColor(VerdePrincipal),
         modifier = Modifier.fillMaxWidth().onFocusChanged { comFoco = it.isFocused },
@@ -90,7 +95,9 @@ fun CampoComRotulo(
     placeholder: String,
     senha: Boolean = false,
     erro: String? = null,
-    teclado: KeyboardOptions = KeyboardOptions.Default
+    teclado: KeyboardOptions = KeyboardOptions.Default,
+    enabled: Boolean = true,
+    acoes: KeyboardActions = KeyboardActions.Default
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(rotulo, style = MaterialTheme.typography.labelMedium, color = CinzaTexto)
@@ -101,7 +108,9 @@ fun CampoComRotulo(
             transformacao = if (senha) PasswordVisualTransformation() else VisualTransformation.None,
             teclado = teclado,
             temErro = erro != null,
-            alinhamento = Alignment.CenterStart
+            alinhamento = Alignment.CenterStart,
+            enabled = enabled,
+            acoes = acoes
         )
         if (erro != null) {
             Text(erro, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = AlertaTexto)
