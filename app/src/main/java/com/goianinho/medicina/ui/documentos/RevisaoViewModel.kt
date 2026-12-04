@@ -13,6 +13,7 @@ import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
 import com.goianinho.medicina.ui.comum.mensagemDeErro
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +23,8 @@ import kotlinx.coroutines.launch
 
 data class RevisaoUiState(
     val documentos: List<Documento> = emptyList(),
+    val historico: List<Documento> = emptyList(),        // já revisados (confirmado, corrigido, arquivado)
+    val historicoFalhou: Boolean = false,                // a lista de pendentes continua funcionando
     val nomesPacientes: Map<String, String> = emptyMap(),
     val observacoes: Map<String, String> = emptyMap(),  // D-05: texto de cada documento, sobrevive ao girar
     val carregando: Boolean = true,
@@ -83,7 +86,19 @@ class RevisaoViewModel(
         }
     }
 
-    private suspend fun carregar(medicoId: String) {
+    private suspend fun carregar(medicoId: String) = coroutineScope {
+        // Histórico em paralelo: se falhar, não bloqueia os pendentes
+        launch {
+            repository.ouvirHistoricoDoMedico(medicoId)
+                .catch { e ->
+                    Log.e("Goianinho", "ouvirHistoricoDoMedico falhou", e)
+                    _uiState.update { it.copy(historicoFalhou = true) }
+                }
+                .collect { historico ->
+                    _uiState.update { it.copy(historico = historico, historicoFalhou = false) }
+                    historico.forEach { buscarNomePaciente(it.pacienteId) }
+                }
+        }
         repository.ouvirPendentes(medicoId)
             .catch { e ->
                 Log.e("Goianinho", "ouvirPendentes falhou", e)

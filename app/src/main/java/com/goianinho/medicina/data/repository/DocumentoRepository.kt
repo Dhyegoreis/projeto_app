@@ -57,6 +57,27 @@ class DocumentoRepository(private val db: FirebaseFirestore) {
         awaitClose { registro.remove() }
     }
 
+    // Histórico do médico (já revisados). Precisa do índice composto documentos: medicoId ↑ + enviadoEm ↓;
+    // se faltar, o link para criar aparece no Logcat. O filtro de status é no cliente (sem 2º índice).
+    // Limite baixo: cada documento traz a foto inteira (até 700 KB), então 10 já são vários MB.
+    fun ouvirHistoricoDoMedico(medicoId: String, limite: Long = 10): Flow<List<Documento>> = callbackFlow {
+        val registro = col
+            .whereEqualTo("medicoId", medicoId)
+            .orderBy("enviadoEm", Query.Direction.DESCENDING)
+            .limit(limite)
+            .addSnapshotListener { snapshot, erro ->
+                if (erro != null) {
+                    close(erro)
+                    return@addSnapshotListener
+                }
+                trySend(
+                    snapshot?.toObjects(Documento::class.java).orEmpty()
+                        .filter { it.status != StatusDocumento.AGUARDANDO_MEDICO }
+                )
+            }
+        awaitClose { registro.remove() }
+    }
+
     suspend fun registrar(doc: Documento): Result<Unit> = resultadoComTimeout(10_000) {
         col.add(
             doc.copy(

@@ -24,3 +24,14 @@ internal fun dadosDoDocumento(nome: String, tipo: String, enviadoEm: Date?, comN
 
 internal fun dadosDoDocumento(doc: Documento, comNome: Boolean = true): String =
     dadosDoDocumento(doc.nome, doc.tipo, doc.enviadoEm?.toDate(), comNome)
+
+// Nome de arquivo seguro para Downloads: tira caracteres proibidos, apara e garante um único ".jpg" no fim.
+internal fun nomeDeArquivoSeguro(nome: String): String {
+    val limpo = nome
+        .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "")
+        .trim()
+        .trimEnd('.')
+        .trim()
+    val base = limpo.replace(Regex("(\\.jpe?g)+$", RegexOption.IGNORE_CASE), "").trim().trimEnd('.')
+    return "${base.ifEmpty { "documento" }}.jpg"
+}

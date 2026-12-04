@@ -28,7 +28,6 @@ data class LoginUiState(
     val erroGeral: String? = null,
     val erroSessao: String? = null,      // L-04
     val mensagem: String? = null,
-    val avisoPerfil: String? = null,     // L-05
     val carregando: Boolean = false,
     val verificandoSessao: Boolean = true,
     val perfilLogado: String? = null
@@ -93,7 +92,6 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
         _uiState.update { it.copy(email = v, erroEmail = null, erroGeral = null) }
     fun onSenhaChange(v: String) =
         _uiState.update { it.copy(senha = v, erroSenha = null, erroGeral = null) }
-    fun avisoMostrado() = _uiState.update { it.copy(avisoPerfil = null) }
 
     // RF-01, RN-01, L-05, L-08
     fun entrar() {
@@ -110,13 +108,15 @@ class LoginViewModel(private val repo: AuthRepository) : ViewModel() {
             _uiState.update { it.copy(carregando = true, erroGeral = null, mensagem = null) }
             repo.entrar(s.email.trim(), s.senha).fold(
                 onSuccess = { u ->
-                    val aviso = if (u.perfil != s.perfilSelecionado)
-                        "Sua conta é de ${if (u.perfil == "medico") "médico" else "paciente"}."
-                    else null
-                    _uiState.update {
+                    val erroPerfil = erroPerfilErrado(u.perfil, s.perfilSelecionado)
+                    if (erroPerfil != null) {
+                        // L-05: conta de outro perfil não entra; derruba a sessão
+                        repo.sair()
+                        _uiState.update { it.copy(carregando = false, erroGeral = erroPerfil) }
+                    } else {
                         // PL-01: carregando continua true até navegar; a tela sai do back stack
                         // (popUpTo inclusive) e a ViewModel nova volta com carregando = false
-                        it.copy(perfilLogado = u.perfil, avisoPerfil = aviso)
+                        _uiState.update { it.copy(perfilLogado = u.perfil) }
                     }
                 },
                 onFailure = { e ->

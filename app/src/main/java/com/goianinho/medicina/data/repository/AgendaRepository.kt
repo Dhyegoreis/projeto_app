@@ -62,6 +62,23 @@ class AgendaRepository(private val db: FirebaseFirestore) {
             awaitClose { registro.remove() }
         }
 
+    // Consultas do médico numa janela de vários dias (um só listener; o filtro por dia é do cliente)
+    fun ouvirConsultasDoPeriodo(medicoId: String, inicio: Timestamp, fim: Timestamp): Flow<List<Consulta>> =
+        ouvirConsultasDoDia(medicoId, inicio, fim)
+
+    // Todos os horários do médico no dia, livres ou não (a agenda do médico mostra a grade inteira).
+    // Só igualdades: sem índice composto, por isso a ordenação é no cliente.
+    fun ouvirHorariosDoDia(medicoId: String, data: String): Flow<List<Horario>> = callbackFlow {
+        val registro = db.collection(COL_HORARIOS)
+            .whereEqualTo("medicoId", medicoId)
+            .whereEqualTo("data", data)
+            .addSnapshotListener { snap, erro ->
+                if (erro != null) { close(erro); return@addSnapshotListener }
+                trySend(snap?.toObjects(Horario::class.java).orEmpty().sortedBy { it.hora })
+            }
+        awaitClose { registro.remove() }
+    }
+
     // RF-26: todas as consultas do paciente, em ordem — também usada pelo Início (Módulo 1).
     // Amarelo 2: devolve a lista crua; quem decide "qual é a atual" é quem consome
     // (a ViewModel, com consultaDoMomento de ui/comum) — o repositório não conhece essa regra.

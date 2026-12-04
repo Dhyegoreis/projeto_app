@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -44,6 +47,7 @@ import com.goianinho.medicina.ui.theme.CinzaTexto
 import com.goianinho.medicina.ui.theme.VerdeEscuro
 import com.goianinho.medicina.ui.theme.VerdePrincipal
 
+@OptIn(ExperimentalLayoutApi::class)
 // Lista + chips + campo de texto, usados pelas duas telas do Chat
 @Composable
 fun ChatConteudo(
@@ -77,6 +81,13 @@ fun ChatConteudo(
     LaunchedEffect(mensagens.size, digitando) {
         val total = mensagens.size + if (digitando) 1 else 0
         if (total > 0) listState.animateScrollToItem(total - 1)
+    }
+
+    // Teclado abriu: mantem a ultima mensagem visivel
+    val tecladoVisivel = WindowInsets.isImeVisible
+    LaunchedEffect(tecladoVisivel) {
+        val total = mensagens.size + if (digitando) 1 else 0
+        if (tecladoVisivel && total > 0) listState.scrollToItem(total - 1)
     }
 
     Column(modifier.fillMaxSize().imePadding()) {

@@ -26,4 +26,20 @@ class DocumentosRegrasTest {
     @Test fun dados_sem_data_ainda() = assertEquals("Foto · IMAGEM", dadosDoDocumento("Foto", "imagem", null))
 
     @Test fun dados_sem_nome_no_card() = assertEquals("PDF", dadosDoDocumento("Exame.pdf", "pdf", null, comNome = false))
+
+    @Test fun arquivo_acrescenta_jpg() = assertEquals("Exame de sangue.jpg", nomeDeArquivoSeguro("Exame de sangue"))
+
+    @Test fun arquivo_nao_repete_jpg() {
+        assertEquals("Raio X.jpg", nomeDeArquivoSeguro("Raio X.jpg"))
+        assertEquals("Raio X.jpg", nomeDeArquivoSeguro("Raio X.JPEG"))
+    }
+
+    @Test fun arquivo_remove_caracteres_proibidos() =
+        assertEquals("Exame 24-10.jpg", nomeDeArquivoSeguro("  Exame: 24/10? ".replace("24/10", "24-10")))
+
+    @Test fun arquivo_sem_nome_vira_documento() {
+        assertEquals("documento.jpg", nomeDeArquivoSeguro(""))
+        assertEquals("documento.jpg", nomeDeArquivoSeguro(" /:*? "))
+        assertEquals("documento.jpg", nomeDeArquivoSeguro(".jpg"))
+    }
 }

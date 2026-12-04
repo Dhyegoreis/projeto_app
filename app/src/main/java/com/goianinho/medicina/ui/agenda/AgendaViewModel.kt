@@ -53,19 +53,21 @@ data class HorarioUi(val id: String, val hora: String, val data: String, val ins
 
 data class ProximaConsultaUi(val data: String, val hora: String)
 
-data class ConsultaProximaUi(
-    val hora: String,
-    val pacienteNome: String,
-    val resumoPendente: Boolean?,
-    val dicaEngajamento: String
-)
+// Linha do tempo do médico: cada item é uma consulta, uma vaga livre ou um horário ocupado
+sealed interface ItemAgenda { val hora: String }
 
-data class ConsultaAtualUi(
-    val hora: String,
+data class ItemConsulta(
+    override val hora: String,
     val pacienteNome: String,
+    val motivo: String,
     val resumoPendente: Boolean?,
-    val briefing: String
-)
+    val briefing: String,
+    val isAgora: Boolean
+) : ItemAgenda
+
+data class ItemVagaLivre(override val hora: String) : ItemAgenda
+
+data class ItemOcupado(override val hora: String) : ItemAgenda
 
 // ---------- Estado da Agenda do paciente ----------
 
@@ -101,12 +103,22 @@ sealed interface AgendaMedicoUiState {
     data object Carregando : AgendaMedicoUiState
     data class Erro(val mensagem: String) : AgendaMedicoUiState
     data class Sucesso(
-        val diaRotulo: String,
-        val consultaAtual: ConsultaAtualUi?,
-        val proximas: List<ConsultaProximaUi>,
+        val mesAno: String,
+        val dias: List<DiaAgenda>,
+        val consultasPorDia: Map<String, Int>,
+        val diaSelecionado: String,
+        val eHoje: Boolean,
+        val itens: List<ItemAgenda>,
+        val totalConsultas: Int,
+        // Nulo enquanto os horários carregam ou falharam
+        val vagasLivres: Int?,
+        val horariosCarregando: Boolean,
+        val horariosErro: String?,
+        // Falha do listener de consultas depois da primeira carga
+        val erroConsultas: String?,
         val aviso: String?
     ) : AgendaMedicoUiState {
-        val totalConsultas: Int get() = proximas.size + if (consultaAtual != null) 1 else 0
+        val resumo: String get() = resumoDoDia(totalConsultas, vagasLivres)
     }
 }
 
@@ -117,6 +129,8 @@ class AgendaViewModel(
 ) : ViewModel() {
 
     private val diaSelecionadoManual = MutableStateFlow<String?>(null)
+    // Agenda do médico tem seleção própria: não compartilha o estado da agenda do paciente
+    private val diaMedicoManual = MutableStateFlow<String?>(null)
     private val horarioSelecionadoId = MutableStateFlow<String?>(null)
     private val estadoReserva = MutableStateFlow(EstadoReserva())
     private val retryHorarios = MutableStateFlow(0)
@@ -141,6 +155,9 @@ class AgendaViewModel(
         combine(diasFlow, diaSelecionadoManual) { dias, manual ->
             manual?.takeIf { d -> dias.any { it.data == d } } ?: dias.first().data
         }.distinctUntilChanged()
+
+    private val diaMedicoFlow: Flow<String> =
+        combine(diasFlow, diaMedicoManual) { dias, manual -> diaEfetivo(dias, manual) }.distinctUntilChanged()
 
     // PA-01: uid logado + medicoId do perfil. Uma falha vira valor (Erro), então o "Tentar de novo" funciona.
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -256,18 +273,32 @@ class AgendaViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AgendaPacienteUiState.Carregando)
 
+    // Um listener só para a janela de 14 dias: trocar de dia é instantâneo (filtro no cliente)
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val consultasHojeFlow: Flow<Carga<List<Consulta>>> =
-        combine(chaveDoDiaFlow, retryMedico) { dia, _ -> dia }
-            .flatMapLatest { diaKey ->
+    private val consultasPeriodoFlow: Flow<Carga<List<Consulta>>> =
+        combine(diasFlow, retryMedico) { dias, _ -> dias }
+            .flatMapLatest { dias ->
                 val medicoId = auth.usuarioLogadoUid
                 if (medicoId == null) {
                     flowOf(Carga.Erro(ERRO_SESSAO_EXPIRADA))
                 } else {
-                    val (inicio, fim) = intervaloDoDia(diaKey)
-                    repo.ouvirConsultasDoDia(medicoId, inicio, fim)
+                    val (inicio, fim) = intervaloDoPeriodo(dias)
+                    repo.ouvirConsultasDoPeriodo(medicoId, inicio, fim)
                         .map { lista -> lista.filter { it.status != "cancelada" } }
-                        .comoCarga("ouvirConsultasDoDia")
+                        .comoCarga("ouvirConsultasDoPeriodo")
+                }
+            }
+
+    // Grade de horários do dia selecionado (livres e ocupados)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val horariosDoDiaFlow: Flow<Carga<List<Horario>>> =
+        combine(diaMedicoFlow, retryMedico) { dia, _ -> dia }
+            .flatMapLatest { dia ->
+                val medicoId = auth.usuarioLogadoUid
+                if (medicoId == null) {
+                    flowOf(Carga.Erro(ERRO_SESSAO_EXPIRADA))
+                } else {
+                    repo.ouvirHorariosDoDia(medicoId, dia).comoCarga("ouvirHorariosDoDia")
                 }
             }
 
@@ -294,41 +325,58 @@ class AgendaViewModel(
         }
     }
 
+    // Já mostrou a agenda alguma vez: depois disso, falhas viram aviso inline em vez de tela cheia
+    private var jaCarregouAgendaMedico = false
+
     val uiStateMedico: StateFlow<AgendaMedicoUiState> = combine(
-        chaveDoDiaFlow,
-        consultasHojeFlow.onEach { carga ->
+        diasFlow,
+        diaMedicoFlow,
+        consultasPeriodoFlow.onEach { carga ->
             if (carga is Carga.Pronto) carga.valor.forEach { buscarNomePaciente(it.pacienteId) }
         },
+        horariosDoDiaFlow,
         pendentesFlow, tickerDeUmMinuto(), nomesPacientes
-    ) { diaKey, carga, pendentesCarga, _, nomes ->
+    ) { args ->
+        @Suppress("UNCHECKED_CAST")
+        val dias = args[0] as List<DiaAgenda>
+        val diaKey = args[1] as String
+        @Suppress("UNCHECKED_CAST")
+        val carga = args[2] as Carga<List<Consulta>>
+        @Suppress("UNCHECKED_CAST")
+        val horariosCarga = args[3] as Carga<List<Horario>>
+        @Suppress("UNCHECKED_CAST")
+        val pendentesCarga = args[4] as Carga<Set<String>>
+        @Suppress("UNCHECKED_CAST")
+        val nomes = args[6] as Map<String, String>
         val comPendencia = (pendentesCarga as? Carga.Pronto)?.valor
         val aviso = (pendentesCarga as? Carga.Erro)?.mensagem
-        val consultas = when (carga) {
-            Carga.Carregando -> return@combine AgendaMedicoUiState.Carregando
-            is Carga.Erro -> return@combine AgendaMedicoUiState.Erro(carga.mensagem)
+        val hojeKey = dias.first().data
+        val horarios = (horariosCarga as? Carga.Pronto)?.valor
+        val horariosErro = (horariosCarga as? Carga.Erro)?.mensagem
+        val consultasDaJanela = when (carga) {
+            Carga.Carregando ->
+                if (jaCarregouAgendaMedico) emptyList() else return@combine AgendaMedicoUiState.Carregando
+            is Carga.Erro ->
+                if (jaCarregouAgendaMedico) emptyList() else return@combine AgendaMedicoUiState.Erro(carga.mensagem)
             is Carga.Pronto -> carga.valor
         }
-        val ordenadas = consultas.sortedBy { it.dataHora?.seconds ?: Long.MAX_VALUE }
-        val atual = consultaDoMomento(consultas)
-        val proximas = ordenadas.filter { it !== atual }.map { consulta ->
-            ConsultaProximaUi(
-                hora = consulta.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                pacienteNome = nomes[consulta.pacienteId]?.takeIf { it.isNotBlank() } ?: "Paciente",
-                resumoPendente = statusDoResumo(consulta.pacienteId, comPendencia),
-                dicaEngajamento = DICA_ENGAJAMENTO
-            )
-        }
+        jaCarregouAgendaMedico = true
+        val consultasDoDia = consultasDoDia(consultasDaJanela, diaKey)
+        val itens = montarLinhaDoTempo(
+            consultasDoDia, horarios.orEmpty(), nomes, comPendencia, diaKey, hojeKey
+        )
         AgendaMedicoUiState.Sucesso(
-            diaRotulo = rotuloDoDia(diaKey),
-            consultaAtual = atual?.let {
-                ConsultaAtualUi(
-                    hora = it.dataHora?.toDate()?.let(::formatarHora).orEmpty(),
-                    pacienteNome = nomes[it.pacienteId]?.takeIf { n -> n.isNotBlank() } ?: "Paciente",
-                    resumoPendente = statusDoResumo(it.pacienteId, comPendencia),
-                    briefing = briefingDaConsulta(statusDoResumo(it.pacienteId, comPendencia))
-                )
-            },
-            proximas = proximas,
+            mesAno = mesEAno(diaKey),
+            dias = dias,
+            consultasPorDia = contagemPorDia(consultasDaJanela),
+            diaSelecionado = diaKey,
+            eHoje = ehHoje(diaKey, hojeKey),
+            itens = itens,
+            totalConsultas = consultasDoDia.size,
+            vagasLivres = if (horarios != null) vagasLivres(itens) else null,
+            horariosCarregando = horariosCarga is Carga.Carregando,
+            horariosErro = horariosErro,
+            erroConsultas = (carga as? Carga.Erro)?.mensagem,
             aviso = aviso
         ) as AgendaMedicoUiState
     }
@@ -342,6 +390,10 @@ class AgendaViewModel(
         diaSelecionadoManual.value = data
         horarioSelecionadoId.value = null
     }
+
+    fun selecionarDiaMedico(data: String) { diaMedicoManual.value = data }
+
+    fun voltarParaHoje() { diaMedicoManual.value = null }
 
     fun selecionarHorario(horario: HorarioUi) {
         if (estadoReserva.value.reservando) return
@@ -421,21 +473,8 @@ private sealed interface ResultadoProxima {
     data class Sucesso(val consulta: ProximaConsultaUi?) : ResultadoProxima
 }
 
-private val NOMES_DIA_SEMANA_COMPLETO = mapOf(
-    Calendar.SUNDAY to "Domingo", Calendar.MONDAY to "Segunda", Calendar.TUESDAY to "Terça",
-    Calendar.WEDNESDAY to "Quarta", Calendar.THURSDAY to "Quinta", Calendar.FRIDAY to "Sexta",
-    Calendar.SATURDAY to "Sábado"
-)
-
 private val FORMATO_DIA_MES_BARRA = SimpleDateFormat("dd/MM", Locale.getDefault())
 private val FORMATO_HORA = SimpleDateFormat("HH:mm", Locale.getDefault())
-
-private fun rotuloDoDia(diaKey: String): String =
-    runCatching { FORMATO_DATA.parse(diaKey) }.getOrNull()?.let { data ->
-        val cal = Calendar.getInstance().apply { time = data }
-        val diaSemana = NOMES_DIA_SEMANA_COMPLETO[cal.get(Calendar.DAY_OF_WEEK)].orEmpty()
-        "$diaSemana, ${FORMATO_DIA_MES_BARRA.format(data)}"
-    } ?: diaKey
 
 private fun rotuloCurto(diaKey: String): String =
     runCatching { FORMATO_DATA.parse(diaKey) }.getOrNull()?.let(::formatarDiaSemanaEData) ?: diaKey

@@ -1,5 +1,6 @@
 package com.goianinho.medicina.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -105,7 +106,8 @@ fun AppNavigation(rotaInicial: String = Rotas.LOGIN) {
         NavHost(
             navController = navController,
             startDestination = rotaInicial,
-            modifier = Modifier.padding(padding)
+            // consome o padding para o imePadding das telas nao somar de novo
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
             // ---------- Módulo 1: Login e Início ----------
             composable(Rotas.LOGIN) {
