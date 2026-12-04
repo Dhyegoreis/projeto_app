@@ -12,6 +12,7 @@ import com.goianinho.medicina.data.model.Consulta
 import com.goianinho.medicina.data.model.Documento
 import com.goianinho.medicina.data.model.Horario
 import com.goianinho.medicina.data.repository.AgendaRepository
+import com.goianinho.medicina.data.repository.AuthRepository
 import com.goianinho.medicina.data.repository.DocumentoRepository
 import com.goianinho.medicina.ui.comum.Carga
 import com.goianinho.medicina.ui.comum.comoCarga
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -108,13 +110,15 @@ sealed interface AgendaMedicoUiState {
 
 class AgendaViewModel(
     private val repo: AgendaRepository,
-    private val documentoRepo: DocumentoRepository
+    private val documentoRepo: DocumentoRepository,
+    private val auth: AuthRepository
 ) : ViewModel() {
 
     private val diaSelecionadoManual = MutableStateFlow<String?>(null)
     private val horarioSelecionadoId = MutableStateFlow<String?>(null)
     private val estadoReserva = MutableStateFlow(EstadoReserva())
     private val retryHorarios = MutableStateFlow(0)
+    private val retryPerfil = MutableStateFlow(0)
     private val retryMedico = MutableStateFlow(0)
     private val retryProxima = MutableStateFlow(0)
 
@@ -136,11 +140,27 @@ class AgendaViewModel(
             manual?.takeIf { d -> dias.any { it.data == d } } ?: dias.first().data
         }.distinctUntilChanged()
 
+    // PA-01: uid logado + medicoId do perfil. Uma falha vira valor (Erro), então o "Tentar de novo" funciona.
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val horariosFlow: Flow<ResultadoHorarios> =
+    private val perfilPaciente: StateFlow<PerfilAgenda?> = retryPerfil
+        .flatMapLatest {
+            flow {
+                emit(null)
+                val uid = auth.usuarioLogadoUid
+                emit(avaliarPerfilPaciente(uid, uid?.let { auth.buscarUsuario(it) }))
+            }
+        }
+        .catch { e ->
+            Log.e("Goianinho", "carregar perfil da agenda falhou", e)
+            emit(PerfilAgenda.Erro(mensagemDeErro(e)))
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun horariosFlow(medicoId: String): Flow<ResultadoHorarios> =
         combine(diaSelecionadoFlow, retryHorarios) { dia, _ -> dia }
             .flatMapLatest { dia ->
-                repo.ouvirHorariosLivres(MEDICO_TESTE_ID, dia)
+                repo.ouvirHorariosLivres(medicoId, dia)
                     .map<List<Horario>, ResultadoHorarios> { lista ->
                         ResultadoHorarios.Sucesso(
                             lista.mapNotNull(::horarioUiValido).filter { horarioAindaValeAPena(it, dia) }
@@ -155,8 +175,8 @@ class AgendaViewModel(
 
     // Amarelo 2: a ViewModel decide "qual é a atual" (consultaDoMomento), o repositório só entrega a lista
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val proximaConsultaFlow: Flow<ResultadoProxima> = retryProxima.flatMapLatest {
-        combine(repo.ouvirProximaConsulta(PACIENTE_ID), tickerDeUmMinuto()) { lista, _ ->
+    private fun proximaConsultaFlow(pacienteId: String): Flow<ResultadoProxima> = retryProxima.flatMapLatest {
+        combine(repo.ouvirProximaConsulta(pacienteId), tickerDeUmMinuto()) { lista, _ ->
             consultaDoMomento(lista)?.dataHora?.toDate()
                 ?.let { ProximaConsultaUi(formatarDiaSemanaEData(it), formatarHora(it)) }
         }
@@ -175,31 +195,39 @@ class AgendaViewModel(
         val horariosResultado: ResultadoHorarios
     )
 
-    private val estadoBasePacienteFlow: Flow<EstadoBasePaciente> = combine(
-        proximaConsultaFlow, diasFlow, diaSelecionadoFlow, horariosFlow
+    private fun estadoBasePacienteFlow(perfil: PerfilAgenda.Pronto): Flow<EstadoBasePaciente> = combine(
+        proximaConsultaFlow(perfil.pacienteId), diasFlow, diaSelecionadoFlow, horariosFlow(perfil.medicoId)
     ) { proximaResultado, dias, diaSel, horariosResultado ->
         EstadoBasePaciente(proximaResultado, dias, diaSel, horariosResultado)
     }
 
-    val uiStatePaciente: StateFlow<AgendaPacienteUiState> = combine(
-        estadoBasePacienteFlow, horarioSelecionadoId, estadoReserva
-    ) { base, horarioSelId, reserva ->
-        AgendaPacienteUiState.Sucesso(
-            medicoNome = "[NOME DO MÉDICO]",
-            proximaConsulta = (base.proximaResultado as? ResultadoProxima.Sucesso)?.consulta,
-            dias = base.dias,
-            diaSelecionado = base.diaSelecionado,
-            horariosCarregando = base.horariosResultado is ResultadoHorarios.Carregando,
-            horariosErro = (base.horariosResultado as? ResultadoHorarios.Erro)?.mensagem,
-            horarios = (base.horariosResultado as? ResultadoHorarios.Sucesso)?.horarios.orEmpty(),
-            horarioSelecionadoId = horarioSelId,
-            reservando = reserva.reservando,
-            aviso = reserva.aviso,
-            erroReserva = reserva.erro,
-            proximaCarregando = base.proximaResultado is ResultadoProxima.Carregando,
-            erroProxima = (base.proximaResultado as? ResultadoProxima.Erro)?.mensagem
-        ) as AgendaPacienteUiState
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiStatePaciente: StateFlow<AgendaPacienteUiState> = perfilPaciente
+        .flatMapLatest { perfil ->
+            when (perfil) {
+                null -> flowOf(AgendaPacienteUiState.Carregando)
+                is PerfilAgenda.Erro -> flowOf(AgendaPacienteUiState.Erro(perfil.mensagem))
+                is PerfilAgenda.Pronto -> combine(
+                    estadoBasePacienteFlow(perfil), horarioSelecionadoId, estadoReserva
+                ) { base, horarioSelId, reserva ->
+                    AgendaPacienteUiState.Sucesso(
+                        medicoNome = "[NOME DO MÉDICO]",
+                        proximaConsulta = (base.proximaResultado as? ResultadoProxima.Sucesso)?.consulta,
+                        dias = base.dias,
+                        diaSelecionado = base.diaSelecionado,
+                        horariosCarregando = base.horariosResultado is ResultadoHorarios.Carregando,
+                        horariosErro = (base.horariosResultado as? ResultadoHorarios.Erro)?.mensagem,
+                        horarios = (base.horariosResultado as? ResultadoHorarios.Sucesso)?.horarios.orEmpty(),
+                        horarioSelecionadoId = horarioSelId,
+                        reservando = reserva.reservando,
+                        aviso = reserva.aviso,
+                        erroReserva = reserva.erro,
+                        proximaCarregando = base.proximaResultado is ResultadoProxima.Carregando,
+                        erroProxima = (base.proximaResultado as? ResultadoProxima.Erro)?.mensagem
+                    ) as AgendaPacienteUiState
+                }
+            }
+        }
         .catch { e -> emit(AgendaPacienteUiState.Erro(mensagemDeErro(e))) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AgendaPacienteUiState.Carregando)
 
@@ -265,6 +293,8 @@ class AgendaViewModel(
         horarioSelecionadoId.value = horario.id
     }
 
+    fun tentarDeNovoPerfil() { retryPerfil.update { it + 1 } }
+
     fun tentarDeNovoHorarios() { retryHorarios.update { it + 1 } }
 
     fun tentarDeNovoProxima() { retryProxima.update { it + 1 } }
@@ -278,13 +308,14 @@ class AgendaViewModel(
     // RN-08 e RNF-03: clique duplo não cria duas consultas
     fun confirmarReserva() {
         if (estadoReserva.value.reservando) return
+        val perfil = perfilPaciente.value as? PerfilAgenda.Pronto ?: return
         val horario = (uiStatePaciente.value as? AgendaPacienteUiState.Sucesso)?.horarioSelecionado ?: return
 
         viewModelScope.launch {
             estadoReserva.update { it.copy(reservando = true, erro = null, aviso = null) }
             repo.reservar(
-                horario = Horario(id = horario.id, medicoId = MEDICO_TESTE_ID, data = horario.data, hora = horario.hora),
-                pacienteId = PACIENTE_ID,
+                horario = Horario(id = horario.id, medicoId = perfil.medicoId, data = horario.data, hora = horario.hora),
+                pacienteId = perfil.pacienteId,
                 dataHora = Timestamp(horario.instante)
             ).onSuccess {
                 horarioSelecionadoId.value = null
@@ -302,7 +333,11 @@ class AgendaViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as GoianinhoApp
-                AgendaViewModel(app.container.agendaRepository, app.container.documentoRepository)
+                AgendaViewModel(
+                    app.container.agendaRepository,
+                    app.container.documentoRepository,
+                    app.container.authRepository
+                )
             }
         }
     }
@@ -310,9 +345,6 @@ class AgendaViewModel(
 
 // ---------- Privado ao arquivo ----------
 
-// TODO (Fase 3): trocar pelo uid do paciente logado de verdade quando o Módulo 1 (Login)
-// migrar e expuser o usuário atual. Precisa bater com o cadastrado no Firestore.
-private const val PACIENTE_ID = "paciente-teste-1"
 private const val QTD_DIAS_SELETOR = 14
 
 private sealed interface ResultadoHorarios {

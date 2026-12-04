@@ -1,0 +1,31 @@
+package com.goianinho.medicina.ui.agenda
+
+import com.goianinho.medicina.data.model.Usuario
+import com.goianinho.medicina.ui.comum.ERRO_SEM_MEDICO
+import com.goianinho.medicina.ui.comum.ERRO_SESSAO_EXPIRADA
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AgendaRegrasTest {
+    @Test fun semSessao() = assertEquals(PerfilAgenda.Erro(ERRO_SESSAO_EXPIRADA), avaliarPerfilPaciente(null, null))
+
+    @Test fun semMedico() = assertEquals(
+        PerfilAgenda.Erro(ERRO_SEM_MEDICO),
+        avaliarPerfilPaciente("p1", Result.success(Usuario(uid = "p1", perfil = "paciente", medicoId = " ")))
+    )
+
+    @Test fun medicoVazio() = assertEquals(
+        PerfilAgenda.Erro(ERRO_SEM_MEDICO),
+        avaliarPerfilPaciente("p1", Result.success(Usuario(uid = "p1", perfil = "paciente", medicoId = "")))
+    )
+
+    @Test fun falhaNoPerfil() = assertEquals(
+        PerfilAgenda.Erro("Algo deu errado. Tente de novo."),
+        avaliarPerfilPaciente("p1", Result.failure(IllegalStateException()))
+    )
+
+    @Test fun ok() = assertEquals(
+        PerfilAgenda.Pronto("p1", "m1"),
+        avaliarPerfilPaciente("p1", Result.success(Usuario(uid = "p1", perfil = "paciente", medicoId = "m1")))
+    )
+}

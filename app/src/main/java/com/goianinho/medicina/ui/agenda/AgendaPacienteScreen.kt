@@ -60,7 +60,7 @@ fun AgendaPacienteScreen(
 
     when (val estado = uiState) {
         AgendaPacienteUiState.Carregando -> TelaCarregando()
-        is AgendaPacienteUiState.Erro -> TelaErro(estado.mensagem, onTentarDeNovo = viewModel::tentarDeNovoHorarios)
+        is AgendaPacienteUiState.Erro -> TelaErro(estado.mensagem, onTentarDeNovo = viewModel::tentarDeNovoPerfil)
         is AgendaPacienteUiState.Sucesso -> {
             val snackbarHostState = remember { SnackbarHostState() }
             LaunchedEffect(estado.aviso) {
