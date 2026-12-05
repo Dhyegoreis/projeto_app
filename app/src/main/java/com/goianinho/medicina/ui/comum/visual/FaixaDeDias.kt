@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +57,7 @@ fun FaixaDeDias(
         if (indice >= 0) estado.animateScrollToItem(indice)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val largura = (maxWidth - 24.dp) / 4
+        val largura = with(LocalDensity.current) { ((constraints.maxWidth - 3 * 8.dp.roundToPx()) / 4).toDp() }
         LazyRow(state = estado, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(dias, key = { it.data }) { dia ->
                 val ativo = dia.data == selecionado
@@ -67,28 +70,48 @@ fun FaixaDeDias(
                     color = if (ativo) corSelecionado else Branco,
                     border = BorderStroke(1.dp, if (ativo) corSelecionado else CinzaBorda)
                 ) {
-                    Box(Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                dia.diaSemana,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = corTexto
+                    Column(
+                        Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            dia.diaSemana,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = corTexto
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            dia.diaMes,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                            color = corTexto
+                        )
+                        // Espaço de 6 dp sempre reservado: a marca não encosta no número nem muda a altura
+                        Spacer(Modifier.height(2.dp))
+                        Box(
+                            Modifier.size(6.dp).then(
+                                if (dia.data in diasComMarca) Modifier.background(if (ativo) Branco else VerdePrincipal, CircleShape) else Modifier
                             )
-                            Text(
-                                dia.diaMes,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
-                                color = corTexto
-                            )
-                        }
-                        if (dia.data in diasComMarca) {
-                            Box(
-                                Modifier.align(Alignment.BottomCenter).size(6.dp)
-                                    .background(if (ativo) Branco else VerdePrincipal, CircleShape)
-                            )
-                        }
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(widthDp = 390, heightDp = 200, showBackground = true, fontScale = 1.3f)
+@Composable
+internal fun FaixaDeDiasMarcasPreview() {
+    com.goianinho.medicina.ui.theme.GoianinhoMedicinaTheme {
+        Box(Modifier.padding(20.dp)) {
+            FaixaDeDias(
+                dias = listOf(
+                    DiaAgenda("a", "Qui", "24"), DiaAgenda("b", "Sex", "25"),
+                    DiaAgenda("c", "Seg", "28"), DiaAgenda("d", "Ter", "29")
+                ),
+                selecionado = "a", onSelecionar = {}, corSelecionado = AzulNoite, diasComMarca = setOf("a", "c")
+            )
         }
     }
 }

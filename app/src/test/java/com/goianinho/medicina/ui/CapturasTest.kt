@@ -7,6 +7,7 @@ import com.goianinho.medicina.ui.chat.ChatMedicoFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatMedicoPreview
 import com.goianinho.medicina.ui.chat.ChatPacienteFonte13Preview
 import com.goianinho.medicina.ui.chat.ChatPacientePreview
+import com.goianinho.medicina.ui.comum.visual.FaixaDeDiasMarcasPreview
 import com.goianinho.medicina.ui.agenda.AgendaPacienteFonte13Preview
 import com.goianinho.medicina.ui.agenda.AgendaPacienteNomeLongoPreview
 import com.goianinho.medicina.ui.agenda.AgendaPacienteSelecionadoPreview
@@ -139,4 +140,8 @@ class CapturasTest {
     @Test
     @Config(fontScale = 1.3f)
     fun agendaFonte13() = captureRoboImage("build/outputs/roborazzi/05d-agenda-fonte1.3.png") { AgendaPacienteFonte13Preview() }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun faixaDeDiasMarcas() = captureRoboImage("build/outputs/roborazzi/05e-faixa-marcas.png") { FaixaDeDiasMarcasPreview() }
 }

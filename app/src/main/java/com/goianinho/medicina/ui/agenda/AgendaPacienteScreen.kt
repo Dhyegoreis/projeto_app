@@ -37,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goianinho.medicina.R
 import com.goianinho.medicina.ui.comum.AvisoErro
+import com.goianinho.medicina.ui.comum.TelaCarregando
+import com.goianinho.medicina.ui.comum.TelaErro
 import com.goianinho.medicina.ui.comum.visual.BotaoEscuro
 import com.goianinho.medicina.ui.comum.visual.BotaoSobreDestaque
 import com.goianinho.medicina.ui.comum.visual.CabecalhoTela
@@ -46,8 +48,6 @@ import com.goianinho.medicina.ui.comum.visual.Destaque
 import com.goianinho.medicina.ui.comum.visual.FaixaDeDias
 import com.goianinho.medicina.ui.comum.visual.SnackbarGoianinho
 import com.goianinho.medicina.ui.comum.visual.TituloBloco
-import com.goianinho.medicina.ui.home.CarregandoDoInicio
-import com.goianinho.medicina.ui.home.ErroDoInicio
 import com.goianinho.medicina.ui.theme.AzulNoite
 import com.goianinho.medicina.ui.theme.Branco
 import com.goianinho.medicina.ui.theme.CinzaBorda
@@ -72,8 +72,10 @@ fun AgendaPacienteScreen(
     val uiState by viewModel.uiStatePaciente.collectAsStateWithLifecycle()
 
     when (val estado = uiState) {
-        AgendaPacienteUiState.Carregando -> CarregandoDoInicio(onSair)
-        is AgendaPacienteUiState.Erro -> ErroDoInicio(estado.mensagem, viewModel::tentarDeNovoPerfil, onSair)
+        AgendaPacienteUiState.Carregando -> MoldaDaAgenda(onSair, Modifier.background(FundoApp)) { TelaCarregando() }
+        is AgendaPacienteUiState.Erro -> MoldaDaAgenda(onSair, Modifier.background(FundoApp)) {
+            TelaErro(estado.mensagem, onTentarDeNovo = viewModel::tentarDeNovoPerfil)
+        }
         is AgendaPacienteUiState.Sucesso -> {
             val snackbarHostState = remember { SnackbarHostState() }
             LaunchedEffect(estado.aviso) {
@@ -121,16 +123,11 @@ internal fun AgendaPacienteConteudo(
     onTentarDeNovoHorarios: () -> Unit,
     onTentarDeNovoProxima: () -> Unit
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    MoldaDaAgenda(onSair, modifier) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            CabecalhoTela(titulo = "Agenda", onSair = onSair)
-
             // Vermelho 4: nunca mostra consulta de mentira — só o card quando existe uma de verdade
             when {
                 estado.proximaCarregando -> CircularProgressIndicator(modifier = Modifier.padding(8.dp), color = VerdePrincipal)
@@ -180,13 +177,9 @@ internal fun AgendaPacienteConteudo(
 
             val horario = estado.horarioSelecionado
             BotaoEscuro(
-                texto = when {
-                    estado.reservando -> "Reservando..."
-                    horario != null -> "Confirmar ${estado.diaSelecionadoRotulo} às ${horario.hora}"
-                    else -> "Escolha um horário"
-                },
+                texto = if (horario != null) "Confirmar ${estado.diaSelecionadoRotulo} às ${horario.hora}" else "Escolha um horário",
                 onClick = onConfirmar,
-                enabled = horario != null && !estado.reservando,
+                enabled = horario != null,
                 carregando = estado.reservando,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -196,6 +189,20 @@ internal fun AgendaPacienteConteudo(
                 style = MaterialTheme.typography.bodySmall,
                 color = CinzaTexto
             )
+        }
+    }
+}
+
+/** Fundo, limite de 600 dp e cabeçalho "Agenda" com Sair, para todos os estados da tela. */
+@Composable
+private fun MoldaDaAgenda(onSair: () -> Unit, modifier: Modifier = Modifier, conteudo: @Composable () -> Unit) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            CabecalhoTela(titulo = "Agenda", onSair = onSair)
+            Box(Modifier.weight(1f).fillMaxWidth()) { conteudo() }
         }
     }
 }

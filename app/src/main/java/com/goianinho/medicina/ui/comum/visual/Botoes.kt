@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +67,7 @@ private fun BotaoBase(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (carregando) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = Branco, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = "Carregando" }, color = Branco, strokeWidth = 2.dp)
             } else if (icone != null) {
                 Icon(painterResource(icone), contentDescription = null, modifier = Modifier.size(18.dp))
             }
